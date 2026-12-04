@@ -3,6 +3,7 @@ import { ComponentFixture } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { CustomerConfigComponent } from './customer-config.component';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Product } from '../../core/models/pm.model';
 
@@ -16,7 +17,8 @@ async function render(initial: Product[] = [{ id: 'CUST-001', name: 'Acme' }, { 
     }),
     deleteProduct: vi.fn(async (id: string) => { rows = rows.filter(r => r.id !== id); }),
   };
-  TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: api }] });
+  const auth = { refreshProducts: vi.fn(async () => undefined) };
+  TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: api }, { provide: AuthService, useValue: auth }] });
   const toast = TestBed.inject(ToastService);
   vi.spyOn(toast, 'success');
   vi.spyOn(toast, 'error');
@@ -35,7 +37,7 @@ async function render(initial: Product[] = [{ id: 'CUST-001', name: 'Acme' }, { 
     input.value = value;
     input.dispatchEvent(new Event('input'));
   };
-  return { fixture, component: fixture.componentInstance, host, api, toast, settle, ids, button, type };
+  return { fixture, component: fixture.componentInstance, host, api, auth, toast, settle, ids, button, type };
 }
 
 describe('CustomerConfigComponent', () => {
@@ -58,7 +60,7 @@ describe('CustomerConfigComponent', () => {
   });
 
   it('creates a customer and refreshes the list', async () => {
-    const { host, component, api, toast, settle, ids, button } = await render();
+    const { host, component, api, auth, toast, settle, ids, button } = await render();
     button(host, 'Add Customer').click();
     await settle();
     const inputs = host.querySelectorAll<HTMLInputElement>('.template-modal.open input');
@@ -69,6 +71,7 @@ describe('CustomerConfigComponent', () => {
     await settle();
 
     expect(api.createProduct).toHaveBeenCalledWith({ id: 'CUST-009', name: 'Initech' });
+    expect(auth.refreshProducts).toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalled();
     expect(ids()).toContain('CUST-009');
     expect(component.modalOpen()).toBe(false);
@@ -99,7 +102,7 @@ describe('CustomerConfigComponent', () => {
   });
 
   it('asks for confirmation before deleting, then removes the row', async () => {
-    const { host, api, settle, ids, button } = await render();
+    const { host, api, auth, settle, ids, button } = await render();
     button(host.querySelectorAll('tbody tr')[1], 'Delete').click();
     await settle();
     expect(api.deleteProduct).not.toHaveBeenCalled();
@@ -108,6 +111,7 @@ describe('CustomerConfigComponent', () => {
     button(host.querySelector('.template-modal.open')!, 'Delete').click();
     await settle();
     expect(api.deleteProduct).toHaveBeenCalledWith('CUST-002');
+    expect(auth.refreshProducts).toHaveBeenCalled();
     expect(ids()).toEqual(['CUST-001']);
   });
 

@@ -15,6 +15,11 @@ export class AuthService {
   readonly currentUser = computed(() => this.currentUserSignal());
   readonly isLoggedIn = computed(() => this.currentUserSignal() !== null);
 
+  // Every customer (product) id that exists, loaded from the backend so new customers show up
+  // in every picker without a code change.
+  private productsSignal = signal<string[]>([]);
+  readonly products = this.productsSignal.asReadonly();
+
   constructor() {
     // Pre-load user list so role-based lookups work immediately
     this.api.getAllUsers().then(users => this.usersCache.set(users)).catch(() => {});
@@ -26,6 +31,7 @@ export class AuthService {
       try {
         const user = await this.api.getAuthMe();
         this.currentUserSignal.set(user);
+        await this.refreshProducts();
       } catch (e) {
         this.logout();
       }
@@ -39,9 +45,20 @@ export class AuthService {
     if (!res || !res.token) return false;
     localStorage.setItem(AUTH_KEY, res.token);
     this.currentUserSignal.set(res.user);
+    await this.refreshProducts();
     const users = await this.api.getAllUsers();
     this.usersCache.set(users);
     return true;
+  }
+
+  // Re-pulls the customer list; call after customers are created, renamed or deleted.
+  async refreshProducts(): Promise<void> {
+    try {
+      const list = await this.api.getProducts();
+      this.productsSignal.set(list.map(p => p.id).sort());
+    } catch {
+      // keep the previous list; pickers fall back to what the user owns
+    }
   }
 
   logout(): void {
@@ -107,10 +124,11 @@ export class AuthService {
     const user = this.currentUser();
     if (!user) return [];
     if (user.baseRole === 'admin' || user.baseRole === 'manager') {
-      return ['CUST-001', 'CUST-002', 'CUST-003', 'CUST-004', 'CUST-005', 'CUST-006'];
+      return [...this.productsSignal()];
     }
 
     const products = new Set<string>(user.ownedProducts || []);
+    if (products.has('*')) return [...this.productsSignal()];
 
     for (const dp of user.delegatedProducts || []) {
       if (dp.status !== 'active') continue;

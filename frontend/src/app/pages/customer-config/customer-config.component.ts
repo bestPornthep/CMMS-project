@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Product } from '../../core/models/pm.model';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
@@ -15,6 +16,7 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 })
 export class CustomerConfigComponent {
   private api = inject(ApiService);
+  private authService = inject(AuthService);
   private toast = inject(ToastService);
 
   customers = signal<Product[]>([]);
@@ -90,6 +92,7 @@ export class CustomerConfigComponent {
         this.toast.success('Customer created successfully.');
       }
       this.loadCustomers();
+      void this.authService.refreshProducts();
       this.modalOpen.set(false);
     } catch (err: any) {
       this.toast.error(err?.error?.message || 'Failed to save customer. Please try again.');
@@ -114,6 +117,7 @@ export class CustomerConfigComponent {
       await this.api.deleteProduct(target.id);
       this.toast.success('Customer deleted.');
       this.loadCustomers();
+      void this.authService.refreshProducts();
     } catch (err: any) {
       this.toast.error(err?.error?.message || 'Failed to delete customer. Please try again.');
     } finally {

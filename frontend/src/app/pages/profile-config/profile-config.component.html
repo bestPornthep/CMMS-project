@@ -131,14 +131,14 @@
         <label class="form-label">{{ 'Owned Products' | tr | uppercase }}</label>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <div class="ms-item" style="display:flex; align-items:center; gap:6px; cursor:pointer;" (click)="toggleAllOwnedProducts()">
-            <div class="ms-checkbox" [class.checked]="formOwnedProducts.length === productOptions.length">
-              <span class="material-symbols-outlined" *ngIf="formOwnedProducts.length === productOptions.length">check</span>
+            <div class="ms-checkbox" [class.checked]="formOwnedProducts.length === productOptions().length && productOptions().length > 0">
+              <span class="material-symbols-outlined" *ngIf="formOwnedProducts.length === productOptions().length && productOptions().length > 0">check</span>
             </div>
             <span>{{ 'All Products' | tr }}</span>
           </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:6px;">
-          <div class="ms-item" style="display:flex; align-items:center; gap:6px; cursor:pointer;" *ngFor="let p of productOptions" (click)="toggleOwnedProduct(p)">
+          <div class="ms-item" style="display:flex; align-items:center; gap:6px; cursor:pointer;" *ngFor="let p of productOptions()" (click)="toggleOwnedProduct(p)">
             <div class="ms-checkbox" [class.checked]="formOwnedProducts.includes(p)">
               <span class="material-symbols-outlined" *ngIf="formOwnedProducts.includes(p)">check</span>
             </div>

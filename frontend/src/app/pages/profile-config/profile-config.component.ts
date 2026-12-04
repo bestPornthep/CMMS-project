@@ -56,7 +56,6 @@ const PERMISSION_CATALOG: PermissionCatalogItem[] = [
 const MASTERPLAN_APPROVE_PERMISSION = 'pm.masterplan.approve';
 
 const DEPARTMENT_OPTIONS = ['Facility', 'Mechanic', 'Manufacturing', 'Maintenance', 'Test', 'All'];
-const PRODUCT_OPTIONS = ['CUST-001', 'CUST-002', 'CUST-003', 'CUST-004', 'CUST-005', 'CUST-006'];
 
 @Component({
   selector: 'app-profile-config',
@@ -73,7 +72,7 @@ export class ProfileConfigComponent {
   readonly roleTemplates = ROLE_TEMPLATES;
   readonly roleLabels = ROLE_LABELS;
   readonly departmentOptions = DEPARTMENT_OPTIONS;
-  readonly productOptions = PRODUCT_OPTIONS;
+  readonly productOptions = this.authService.products;
   readonly permissionCatalog = PERMISSION_CATALOG;
 
   users = signal<User[]>([]);
@@ -235,7 +234,7 @@ export class ProfileConfigComponent {
   }
 
   toggleAllOwnedProducts() {
-    this.formOwnedProducts = this.formOwnedProducts.length === this.productOptions.length ? [] : [...this.productOptions];
+    this.formOwnedProducts = this.formOwnedProducts.length === this.productOptions().length ? [] : [...this.productOptions()];
   }
 
   private autoInitials(name: string): string {
