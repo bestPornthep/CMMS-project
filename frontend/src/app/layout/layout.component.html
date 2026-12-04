@@ -82,6 +82,11 @@
         <span class="material-symbols-outlined">manage_accounts</span>
         <span>{{ 'Profile Config' | tr }}</span>
       </a>
+
+      <a class="pm-subitem" routerLink="/customer-config" routerLinkActive="active" *ngIf="hasPermission('pm.users.manage')">
+        <span class="material-symbols-outlined">domain</span>
+        <span>{{ 'Customer Config' | tr }}</span>
+      </a>
     </nav>
 
     <div class="sidebar-footer">

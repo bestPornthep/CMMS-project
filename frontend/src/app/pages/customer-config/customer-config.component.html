@@ -1,0 +1,95 @@
+<div class="customer-config-page">
+  <div class="page-header" data-enter>
+    <div>
+      <h1 class="page-title">{{ 'Customer Config' | tr }}</h1>
+      <p class="page-sub">{{ 'Create and manage customers' | tr }}</p>
+    </div>
+    <div class="header-actions">
+      <div class="topbar-search" style="background:var(--color-bg-card);">
+        <span class="material-symbols-outlined">search</span>
+        <input type="text" [placeholder]="'Search customers...' | tr" (input)="updateSearch($event)" />
+      </div>
+      <button class="btn btn-primary" (click)="openCreateModal()">
+        <span class="material-symbols-outlined">add_business</span>
+        <span>{{ 'Add Customer' | tr }}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="card" data-enter>
+    <div class="card-header">
+      <div class="card-title">{{ 'All Customers' | tr }}</div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ 'Customer ID' | tr }}</th>
+            <th>{{ 'Customer Name' | tr }}</th>
+            <th>{{ 'Actions' | tr }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of filteredCustomers()">
+            <td class="mono">{{ c.id }}</td>
+            <td style="font-weight:600;">{{ c.name }}</td>
+            <td>
+              <div style="display:flex; gap:6px; justify-content:center;">
+                <button class="btn btn-ghost" style="padding:4px 8px; font-size:11px;" (click)="openEditModal(c)">{{ 'Edit' | tr }}</button>
+                <button class="btn btn-ghost" style="padding:4px 8px; font-size:11px; color:var(--color-error-mid);" (click)="askDelete(c)">{{ 'Delete' | tr }}</button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="filteredCustomers().length === 0">
+            <td colspan="3" style="text-align:center; padding:40px; color:var(--color-text-primary);">{{ 'No customers found.' | tr }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Create / Edit Customer Modal -->
+  <div class="modal-overlay" [class.open]="modalOpen()" (click)="closeModal()"></div>
+  <div class="template-modal" [class.open]="modalOpen()" style="max-width:480px; width:95%;">
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title">{{ (isEditing() ? 'Edit Customer' : 'Create Customer') | tr }}</h2>
+        <p class="modal-sub">{{ 'The Customer ID is used as the machine location code and cannot be changed later.' | tr }}</p>
+      </div>
+    </div>
+
+    <div class="card-body" style="padding:0; display:flex; flex-direction:column; gap:16px;">
+      <div class="form-group">
+        <label class="form-label">{{ 'Customer ID' | tr | uppercase }}</label>
+        <input type="text" class="form-input" [(ngModel)]="formId" [disabled]="isEditing()" placeholder="e.g. CUST-007" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ 'Customer Name' | tr | uppercase }}</label>
+        <input type="text" class="form-input" [(ngModel)]="formName" placeholder="e.g. Acme Corp" />
+      </div>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button class="btn btn-primary" style="flex:1; justify-content:center;" (click)="submit()" [disabled]="saving()">{{ 'Save' | tr }}</button>
+      <button class="btn btn-ghost" style="flex:1; justify-content:center;" (click)="closeModal()">{{ 'Cancel' | tr }}</button>
+    </div>
+  </div>
+
+  <!-- Delete confirmation -->
+  <div class="modal-overlay" [class.open]="deleteTarget() !== null" (click)="cancelDelete()"></div>
+  <div class="template-modal" [class.open]="deleteTarget() !== null" style="max-width:420px; width:95%;">
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title">{{ 'Delete Customer?' | tr }}</h2>
+        <p class="modal-sub">
+          {{ deleteTarget()?.id }} — {{ deleteTarget()?.name }}.
+          {{ 'Customers that are used by machines or PM plans cannot be deleted.' | tr }}
+        </p>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button class="btn btn-primary" style="flex:1; justify-content:center;" (click)="confirmDelete()" [disabled]="saving()">{{ 'Delete' | tr }}</button>
+      <button class="btn btn-ghost" style="flex:1; justify-content:center;" (click)="cancelDelete()">{{ 'Cancel' | tr }}</button>
+    </div>
+  </div>
+</div>

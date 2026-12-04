@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
   Asset, AuditLog, DraftPmType, MasterPlanVersionSnapshot, NewPmTypeDetail, NewUserPayload, PendingMasterPlanChange,
-  PMTask, ProposedMasterPlanState, Template, User
+  PMTask, ProposedMasterPlanState, Product, Template, User
 } from '../models/pm.model';
 import { environment } from '../../../environments/environment';
 
@@ -124,6 +124,18 @@ export class ApiService {
   // ── New Asset & Product Creation Endpoints ──────────────────────────────
   createProduct(product: { id: string, name: string }): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/products`, product));
+  }
+
+  getProducts(): Promise<Product[]> {
+    return firstValueFrom(this.http.get<Product[]>(`${this.baseUrl}/products`));
+  }
+
+  updateProduct(id: string, patch: { name: string }): Promise<Product> {
+    return firstValueFrom(this.http.patch<Product>(`${this.baseUrl}/products/${encodeURIComponent(id)}`, patch));
+  }
+
+  deleteProduct(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/products/${encodeURIComponent(id)}`));
   }
 
   createAsset(asset: { id: string, name: string, location: string, department: string, workCenter?: string }): Promise<void> {

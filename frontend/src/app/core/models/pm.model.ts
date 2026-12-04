@@ -116,6 +116,12 @@ export interface User {
   isActive?: boolean; // defaults to true when absent (pre-existing users, backend not yet sending this field)
 }
 
+export interface Product {
+  id: string;
+  name: string;
+  createdAt?: string;
+}
+
 export interface NewUserPayload {
   employeeId: string;
   name: string;

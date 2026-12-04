@@ -77,6 +77,11 @@ export const routes: Routes = [
         path: 'profile-config',
         loadComponent: () => import('./pages/profile-config/profile-config.component').then(m => m.ProfileConfigComponent),
         data: { permission: 'pm.users.manage', section: 'Administration', title: 'Profile Config' }
+      },
+      {
+        path: 'customer-config',
+        loadComponent: () => import('./pages/customer-config/customer-config.component').then(m => m.CustomerConfigComponent),
+        data: { permission: 'pm.users.manage', section: 'Administration', title: 'Customer Config' }
       }
     ]
   },

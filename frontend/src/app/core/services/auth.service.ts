@@ -78,7 +78,7 @@ export class AuthService {
       return user.baseRole === 'admin';
     }
     if (permission === 'pm.audit.view') {
-      return user.baseRole === 'engineer' || user.baseRole === 'manager';
+      return user.baseRole === 'admin' || user.baseRole === 'engineer' || user.baseRole === 'manager';
     }
     if (user.baseRole === 'admin' || user.baseRole === 'manager') return true;
 
