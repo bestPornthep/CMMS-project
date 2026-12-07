@@ -9,7 +9,7 @@ import { Asset, CycleCounter, CycleEventRow, CycleResetRow, User } from '../../c
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { environment } from '../../../environments/environment';
 
-type ModalKind = 'form' | 'reset' | 'add' | 'key' | 'connect' | 'history' | 'delete';
+type ModalKind = 'form' | 'reset' | 'add' | 'key' | 'history' | 'delete';
 
 @Component({
   selector: 'app-cycle-alerts',
@@ -135,10 +135,6 @@ export class CycleAlertsComponent {
   curlExample(c: CycleCounter, key = this.apiKey()) {
     const base = `curl -X POST ${this.apiUrl(c)} -H "X-Api-Key: ${key}" -H "Content-Type: application/json"`;
     return `# Count cycles directly\n${base} -d "{\\"cycles\\": 1}"\n\n# Or send raw log text (counted by the log keyword)\n${base} -d "{\\"log\\": \\"...log lines...\\"}"`;
-  }
-
-  connectExample(c: CycleCounter) {
-    return this.curlExample(c, 'YOUR_API_KEY');
   }
 
   updateSearch(event: Event) {
