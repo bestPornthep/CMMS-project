@@ -149,6 +149,8 @@ export class PmMachinesComponent {
   statusFilter = signal<StatusFilter>('all');
   planFilter = signal<PlanFilter>('all');
 
+  ownerFilter = signal<'all' | 'mine'>('all');
+
   setStatusFilter(f: StatusFilter) {
     this.statusFilter.set(f);
   }
@@ -178,7 +180,9 @@ export class PmMachinesComponent {
     const q = this.searchQuery().trim().toLowerCase();
     const status = this.statusFilter();
     const plan = this.planFilter();
+    const mineOnly = this.ownerFilter() === 'mine';
     return this.visibleMachines()
+      .filter(a => !mineOnly || this.masterPlan.canModifyMachine(a.id))
       .filter(a => {
         if (status === 'active') return a.isActive !== false;
         if (status === 'inactive') return a.isActive === false;

@@ -571,6 +571,9 @@ const THAI_TRANSLATIONS: Record<string, string> = {
 
   // Send to Master Plan (service messages and hints)
   'This machine is waiting for approval. Withdraw the request to change it.': 'เครื่องจักรนี้กำลังรออนุมัติ กรุณาถอนคำขอก่อนแก้ไข',
+  'All machines': 'เครื่องจักรทั้งหมด',
+  'My machines': 'เครื่องจักรของฉัน',
+  'Ownership': 'ความเป็นเจ้าของ',
   'You can only change machines of customers you own.': 'คุณแก้ไขได้เฉพาะเครื่องจักรของลูกค้าที่คุณดูแลเท่านั้น',
   'This machine is already in the Master Plan.': 'เครื่องจักรนี้อยู่ในแผนแม่บทแล้ว',
   'This machine is already waiting for approval.': 'เครื่องจักรนี้กำลังรออนุมัติอยู่แล้ว',

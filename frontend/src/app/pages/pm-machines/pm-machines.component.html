@@ -75,6 +75,10 @@
           <button [class.active]="statusFilter() === 'active'" (click)="setStatusFilter('active')">{{ 'Active' | tr }}</button>
           <button [class.active]="statusFilter() === 'inactive'" (click)="setStatusFilter('inactive')">{{ 'Inactive' | tr }}</button>
         </div>
+        <div class="status-filter" role="group" [attr.aria-label]="'Ownership' | tr">
+          <button [class.active]="ownerFilter() === 'all'" (click)="ownerFilter.set('all')">{{ 'All machines' | tr }}</button>
+          <button [class.active]="ownerFilter() === 'mine'" (click)="ownerFilter.set('mine')">{{ 'My machines' | tr }}</button>
+        </div>
         <div class="status-filter" role="group" [attr.aria-label]="'Master Plan status' | tr">
           <button [class.active]="planFilter() === 'all'" (click)="setPlanFilter('all')">{{ 'Any plan status' | tr }}</button>
           <button [class.active]="planFilter() === 'in'" (click)="setPlanFilter('in')">{{ 'In plan' | tr }}</button>
