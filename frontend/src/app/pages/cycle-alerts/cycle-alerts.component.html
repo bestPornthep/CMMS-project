@@ -55,7 +55,7 @@
                   <button class="btn btn-ghost action-btn" (click)="open('reset', c)">{{ 'Reset' | tr }}</button>
                   <button class="btn btn-ghost action-btn" (click)="openForm(c)">{{ 'Edit' | tr }}</button>
                   <button class="btn btn-ghost action-btn" (click)="open('connect', c)">{{ 'Connect' | tr }}</button>
-                  <button class="btn btn-ghost action-btn" (click)="regenerateKey(c)">{{ 'New API Key' | tr }}</button>
+                  <button class="btn btn-ghost action-btn" (click)="regenerateKey(c)">{{ 'Regenerate Key' | tr }}</button>
                   <button class="btn btn-ghost action-btn" style="color:var(--color-error-mid);" (click)="open('delete', c)">{{ 'Delete' | tr }}</button>
                 </ng-container>
               </div>
@@ -162,7 +162,7 @@
     </div>
     <ol class="hint" style="padding-left:18px; margin:0 0 14px; display:flex; flex-direction:column; gap:4px;">
       <li>{{ 'Give the log sender this endpoint URL and the API key shown when this alert was created.' | tr }}</li>
-      <li>{{ 'Lost the key? Press New API Key. The old key stops working immediately.' | tr }}</li>
+      <li>{{ 'Lost the key? Press Regenerate Key. The old key stops working immediately.' | tr }}</li>
       <li>{{ 'The sender POSTs with the X-Api-Key header. Counts and alerts update automatically.' | tr }}</li>
     </ol>
     <label class="form-label">{{ 'Endpoint URL' | tr | uppercase }}</label>
