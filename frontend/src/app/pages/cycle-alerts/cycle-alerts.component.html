@@ -49,14 +49,13 @@
             <td>{{ c.updatedAt | date:'dd MMM yyyy HH:mm' }}</td>
             <td>
               <div class="action-row">
-                <button class="btn btn-ghost action-btn" (click)="openHistory(c)">{{ 'History' | tr }}</button>
-                <ng-container *ngIf="canManage(c)">
-                  <button class="btn btn-ghost action-btn" (click)="open('add', c)">{{ 'Add Cycles' | tr }}</button>
-                  <button class="btn btn-ghost action-btn" (click)="open('reset', c)">{{ 'Reset' | tr }}</button>
-                  <button class="btn btn-ghost action-btn" (click)="openForm(c)">{{ 'Edit' | tr }}</button>
-                  <button class="btn btn-ghost action-btn" (click)="regenerateKey(c)">{{ 'Regenerate Key' | tr }}</button>
-                  <button class="btn btn-ghost action-btn" style="color:var(--color-error-mid);" (click)="open('delete', c)">{{ 'Delete' | tr }}</button>
-                </ng-container>
+                <button class="icon-action" type="button" [title]="'History' | tr" [attr.aria-label]="'History' | tr" (click)="openHistory(c)">
+                  <span class="material-symbols-outlined">history</span>
+                </button>
+                <button *ngIf="canManage(c)" class="icon-action" type="button" [class.active]="rowMenu()?.c?.id === c.id"
+                  [attr.aria-label]="'More actions' | tr" (click)="openRowMenu(c, $event)">
+                  <span class="material-symbols-outlined">more_vert</span>
+                </button>
               </div>
             </td>
           </tr>
@@ -69,6 +68,26 @@
   </div>
 
   <div class="modal-overlay" [class.open]="modal() !== null" (click)="close()"></div>
+
+  <!-- Row actions menu -->
+  <div class="row-menu" *ngIf="rowMenu() as m" [style.top.px]="m.top" [style.right.px]="m.right" (click)="$event.stopPropagation()">
+    <button type="button" class="row-menu-item" (click)="rowAction('add')">
+      <span class="material-symbols-outlined">add_circle</span>{{ 'Add Cycles' | tr }}
+    </button>
+    <button type="button" class="row-menu-item" (click)="rowAction('reset')">
+      <span class="material-symbols-outlined">restart_alt</span>{{ 'Reset' | tr }}
+    </button>
+    <button type="button" class="row-menu-item" (click)="rowAction('edit')">
+      <span class="material-symbols-outlined">edit</span>{{ 'Edit' | tr }}
+    </button>
+    <button type="button" class="row-menu-item" (click)="rowAction('key')">
+      <span class="material-symbols-outlined">key</span>{{ 'Regenerate Key' | tr }}
+    </button>
+    <div class="row-menu-divider"></div>
+    <button type="button" class="row-menu-item danger" (click)="rowAction('delete')">
+      <span class="material-symbols-outlined">delete</span>{{ 'Delete' | tr }}
+    </button>
+  </div>
 
   <!-- Add / Edit -->
   <div class="template-modal" [class.open]="modal() === 'form'" style="max-width:520px; width:95%;">

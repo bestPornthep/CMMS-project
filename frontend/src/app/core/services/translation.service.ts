@@ -409,6 +409,7 @@ const THAI_TRANSLATIONS: Record<string, string> = {
   'Add Cycles': 'เพิ่มรอบ',
   'Reset': 'รีเซ็ต',
   'Regenerate Key': 'สร้างคีย์ใหม่แทนที่เดิม',
+  'More actions': 'การดำเนินการเพิ่มเติม',
   'No cycle alerts found.': 'ไม่พบการแจ้งเตือนรอบ',
   'Owner and all managers are alerted in-app and by email.': 'เจ้าของและผู้จัดการทุกคนจะได้รับแจ้งเตือนในระบบและทางอีเมล',
   'Select machine': 'เลือกเครื่องจักร',

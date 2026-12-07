@@ -39,7 +39,7 @@ describe('CycleAlertsComponent', () => {
     const { component, host } = await render({ baseRole: 'technician', employeeId: 'T1', ownedProducts: [] }, rows);
     expect(component.canManage(rows[0])).toBe(false);
     expect(host.querySelector('.header-actions .btn-primary')).toBeNull();
-    expect(host.querySelectorAll('tbody .action-btn').length).toBe(2); // History only
+    expect(host.querySelectorAll('tbody .icon-action').length).toBe(2); // History only
   });
 
   it('colours the bar by threshold', async () => {

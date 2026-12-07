@@ -40,10 +40,31 @@ export class CycleAlertsComponent {
   ownerChoices = computed<User[]>(() => this.auth.getAllUsers().filter(u => u.baseRole !== 'technician' && u.isActive !== false));
   manageableAssets = computed(() => this.assets().filter(a => this.canManageAsset(a.id)));
   openDropdown = signal<'asset' | 'owner' | null>(null);
+  rowMenu = signal<{ c: CycleCounter; top: number; right: number } | null>(null);
 
   @HostListener('document:click')
+  @HostListener('document:wheel')
   closeDropdowns() {
     this.openDropdown.set(null);
+    this.rowMenu.set(null);
+  }
+
+  openRowMenu(c: CycleCounter, event: Event) {
+    event.stopPropagation();
+    if (this.rowMenu()?.c.id === c.id) return this.rowMenu.set(null);
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const menuHeight = 232;
+    const top = rect.bottom + menuHeight > window.innerHeight ? Math.max(8, rect.top - menuHeight - 4) : rect.bottom + 4;
+    this.rowMenu.set({ c, top, right: window.innerWidth - rect.right });
+  }
+
+  rowAction(action: 'add' | 'reset' | 'edit' | 'key' | 'delete') {
+    const c = this.rowMenu()?.c;
+    this.rowMenu.set(null);
+    if (!c) return;
+    if (action === 'edit') this.openForm(c);
+    else if (action === 'key') this.regenerateKey(c);
+    else this.open(action, c);
   }
 
   toggleDropdown(which: 'asset' | 'owner', event: Event) {
