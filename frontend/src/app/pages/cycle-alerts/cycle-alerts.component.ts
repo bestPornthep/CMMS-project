@@ -1,9 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { TranslationService } from '../../core/services/translation.service';
 import { Asset, CycleCounter, CycleEventRow, CycleResetRow, User } from '../../core/models/pm.model';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { environment } from '../../../environments/environment';
@@ -21,6 +22,7 @@ export class CycleAlertsComponent {
   private api = inject(ApiService);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
+  private tr = inject(TranslationService);
 
   counters = signal<CycleCounter[]>([]);
   assets = signal<Asset[]>([]);
@@ -37,6 +39,39 @@ export class CycleAlertsComponent {
   canAssignOwner = computed(() => ['admin', 'manager'].includes(this.user()?.baseRole ?? ''));
   ownerChoices = computed<User[]>(() => this.auth.getAllUsers().filter(u => u.baseRole !== 'technician' && u.isActive !== false));
   manageableAssets = computed(() => this.assets().filter(a => this.canManageAsset(a.id)));
+  openDropdown = signal<'asset' | 'owner' | null>(null);
+
+  @HostListener('document:click')
+  closeDropdowns() {
+    this.openDropdown.set(null);
+  }
+
+  toggleDropdown(which: 'asset' | 'owner', event: Event) {
+    event.stopPropagation();
+    this.openDropdown.set(this.openDropdown() === which ? null : which);
+  }
+
+  pickAsset(id: string, event: Event) {
+    event.stopPropagation();
+    this.formAssetId = id;
+    this.openDropdown.set(null);
+  }
+
+  pickOwner(id: string, event: Event) {
+    event.stopPropagation();
+    this.formOwnerId = id;
+    this.openDropdown.set(null);
+  }
+
+  assetLabel() {
+    const a = this.assets().find(x => x.id === this.formAssetId);
+    return a ? `${a.id} — ${a.name}` : this.tr.translate('Select machine');
+  }
+
+  ownerLabel() {
+    const u = this.ownerChoices().find(x => x.employeeId === this.formOwnerId);
+    return u ? `${u.employeeId} — ${u.name}` : this.formOwnerId;
+  }
 
   filtered = computed(() => {
     const q = this.searchQuery().toLowerCase();
