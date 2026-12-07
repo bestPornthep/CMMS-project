@@ -78,6 +78,11 @@
         </div>
       </div>
 
+      <div class="form-group">
+        <label class="form-label">{{ 'Email (for alerts, optional)' | tr | uppercase }}</label>
+        <input type="email" class="form-input" [(ngModel)]="formEmail" placeholder="name@kimballelectronics.com" />
+      </div>
+
       <div class="form-grid-2">
         <div class="form-group">
           <label class="form-label">{{ 'Department' | tr | uppercase }}</label>

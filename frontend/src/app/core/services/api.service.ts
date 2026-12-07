@@ -3,7 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
   Asset, AuditLog, DraftPmType, MasterPlanVersionSnapshot, NewPmTypeDetail, NewUserPayload, PendingMasterPlanChange,
-  PMTask, ProposedMasterPlanState, Product, Template, User
+  PMTask, ProposedMasterPlanState, Product, Template, User,
+  AppNotification, CycleCounter, CycleCounterInput, CycleEventRow, CycleResetRow
 } from '../models/pm.model';
 import { environment } from '../../../environments/environment';
 
@@ -140,6 +141,56 @@ export class ApiService {
 
   createAsset(asset: { id: string, name: string, location: string, department: string, workCenter?: string }): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/assets`, asset));
+  }
+
+  // ── Cycle Alerts & notifications ────────────────────────────────────────
+  getCycleCounters(): Promise<CycleCounter[]> {
+    return firstValueFrom(this.http.get<CycleCounter[]>(`${this.baseUrl}/cycle-counters`));
+  }
+
+  createCycleCounter(input: CycleCounterInput): Promise<CycleCounter & { apiKey: string }> {
+    return firstValueFrom(this.http.post<CycleCounter & { apiKey: string }>(`${this.baseUrl}/cycle-counters`, input));
+  }
+
+  updateCycleCounter(id: number, patch: Partial<CycleCounterInput>): Promise<CycleCounter> {
+    return firstValueFrom(this.http.patch<CycleCounter>(`${this.baseUrl}/cycle-counters/${id}`, patch));
+  }
+
+  deleteCycleCounter(id: number): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/cycle-counters/${id}`));
+  }
+
+  getCycleHistory(id: number): Promise<{ events: CycleEventRow[]; resets: CycleResetRow[] }> {
+    return firstValueFrom(this.http.get<{ events: CycleEventRow[]; resets: CycleResetRow[] }>(`${this.baseUrl}/cycle-counters/${id}/history`));
+  }
+
+  resetCycleCounter(id: number, note?: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/cycle-counters/${id}/reset`, { note }));
+  }
+
+  regenerateCycleKey(id: number): Promise<{ apiKey: string }> {
+    return firstValueFrom(this.http.post<{ apiKey: string }>(`${this.baseUrl}/cycle-counters/${id}/regenerate-key`, {}));
+  }
+
+  addCycles(id: number, cycles: number, note?: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/cycle-counters/${id}/manual`, { cycles, note }));
+  }
+
+  previewCycleLog(id: number, fileName: string, content: string): Promise<{ matches: number; cycles: number; alreadyImported: boolean }> {
+    return firstValueFrom(this.http.post<{ matches: number; cycles: number; alreadyImported: boolean }>(
+      `${this.baseUrl}/cycle-counters/${id}/log-preview`, { fileName, content }));
+  }
+
+  confirmCycleLog(id: number, fileName: string, content: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/cycle-counters/${id}/log-confirm`, { fileName, content }));
+  }
+
+  getNotifications(): Promise<AppNotification[]> {
+    return firstValueFrom(this.http.get<AppNotification[]>(`${this.baseUrl}/notifications`));
+  }
+
+  markNotificationsRead(): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/notifications/read-all`, {}));
   }
 
   // ── PM Schedules ───────────────────────────────────────────────────────

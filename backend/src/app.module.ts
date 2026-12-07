@@ -13,6 +13,10 @@ import { DelegationsController } from './delegations.controller';
 import { AuditLogsController } from './audit-logs.controller';
 import { CmmsService } from './cmms.service';
 import { SchedulerService } from './scheduler.service';
+import { CycleCountersController } from './cycle-counters.controller';
+import { CycleCountersService } from './cycle-counters.service';
+import { NotificationsController } from './notifications.controller';
+import { MailService } from './mail.service';
 import { PmMasterplanController } from './pm-masterplan.controller';
 import { DraftPmTypesController } from './draft-pm-types.controller';
 import { MasterplanService } from './masterplan.service';
@@ -23,6 +27,8 @@ import { MasterplanService } from './masterplan.service';
     AppController,
     UsersController,
     ProductsController,
+    CycleCountersController,
+    NotificationsController,
     AssetsController,
     PmTasksController,
     TemplatesController,
@@ -31,6 +37,6 @@ import { MasterplanService } from './masterplan.service';
     PmMasterplanController,
     DraftPmTypesController,
   ],
-  providers: [AppService, CmmsService, SchedulerService, MasterplanService],
+  providers: [AppService, CmmsService, SchedulerService, MasterplanService, CycleCountersService, MailService],
 })
 export class AppModule {}
