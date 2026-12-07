@@ -35,13 +35,11 @@
                 bg-gradient-to-br from-white/90 to-white/40 border-white/60 peer-checked:translate-x-8 peer-checked:border-white/20 peer-checked:from-gray-800/80 peer-checked:to-gray-600/40">
       
       <!-- Icons -->
-      <span class="material-symbols-outlined text-[13px] text-amber-500 transition-opacity duration-300 drop-shadow-sm" 
-            [class.opacity-0]="themeService.isDark()"
+      <span class="theme-icon-sun material-symbols-outlined text-[13px] text-amber-500 transition-opacity duration-300 drop-shadow-sm" 
             style="font-variation-settings: 'FILL' 1;">
         light_mode
       </span>
-      <span class="material-symbols-outlined text-[13px] text-blue-200 transition-opacity duration-300 absolute drop-shadow-sm" 
-            [class.opacity-0]="!themeService.isDark()"
+      <span class="theme-icon-moon material-symbols-outlined text-[13px] text-blue-200 transition-opacity duration-300 absolute drop-shadow-sm" 
             style="font-variation-settings: 'FILL' 1;">
         dark_mode
       </span>

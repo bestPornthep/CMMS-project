@@ -2,7 +2,6 @@
   <div class="page-header" data-enter>
     <div>
       <h1 class="page-title">{{ 'Cycle Alerts' | tr }}</h1>
-      <p class="page-sub">{{ 'Track part cycle counts and get alerted before they reach the limit' | tr }}</p>
     </div>
     <div class="header-actions">
       <div class="topbar-search" style="background:var(--color-bg-card);">
@@ -55,6 +54,7 @@
                   <button class="btn btn-ghost action-btn" (click)="open('add', c)">{{ 'Add Cycles' | tr }}</button>
                   <button class="btn btn-ghost action-btn" (click)="open('reset', c)">{{ 'Reset' | tr }}</button>
                   <button class="btn btn-ghost action-btn" (click)="openForm(c)">{{ 'Edit' | tr }}</button>
+                  <button class="btn btn-ghost action-btn" (click)="open('connect', c)">{{ 'Connect' | tr }}</button>
                   <button class="btn btn-ghost action-btn" (click)="regenerateKey(c)">{{ 'New API Key' | tr }}</button>
                   <button class="btn btn-ghost action-btn" style="color:var(--color-error-mid);" (click)="open('delete', c)">{{ 'Delete' | tr }}</button>
                 </ng-container>
@@ -150,6 +150,27 @@
     <div class="code-box" *ngIf="target() as t">{{ curlExample(t) }}</div>
     <div style="display:flex; gap:8px; margin-top:16px;">
       <button class="btn btn-primary" style="flex:1; justify-content:center;" (click)="copy(apiKey())">{{ 'Copy Key' | tr }}</button>
+      <button class="btn btn-ghost" style="flex:1; justify-content:center;" (click)="close()">{{ 'Close' | tr }}</button>
+    </div>
+  </div>
+
+  <!-- Connect: how a machine / log sender links to this part -->
+  <div class="template-modal" [class.open]="modal() === 'connect'" style="max-width:640px; width:95%;">
+    <div class="modal-header">
+      <h2 class="modal-title">{{ 'Connect Machine' | tr }}</h2>
+      <p class="modal-sub">{{ target()?.assetId }} — {{ target()?.partName }}</p>
+    </div>
+    <ol class="hint" style="padding-left:18px; margin:0 0 14px; display:flex; flex-direction:column; gap:4px;">
+      <li>{{ 'Give the log sender this endpoint URL and the API key shown when this alert was created.' | tr }}</li>
+      <li>{{ 'Lost the key? Press New API Key. The old key stops working immediately.' | tr }}</li>
+      <li>{{ 'The sender POSTs with the X-Api-Key header. Counts and alerts update automatically.' | tr }}</li>
+    </ol>
+    <label class="form-label">{{ 'Endpoint URL' | tr | uppercase }}</label>
+    <div class="code-box" *ngIf="target() as t">{{ apiUrl(t) }}</div>
+    <p class="hint" style="margin-top:14px;">{{ 'Examples (replace YOUR_API_KEY with the real key):' | tr }}</p>
+    <div class="code-box" *ngIf="target() as t" style="white-space:pre-wrap;">{{ connectExample(t) }}</div>
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button class="btn btn-primary" style="flex:1; justify-content:center;" (click)="copy(target() ? apiUrl(target()!) : '')">{{ 'Copy URL' | tr }}</button>
       <button class="btn btn-ghost" style="flex:1; justify-content:center;" (click)="close()">{{ 'Close' | tr }}</button>
     </div>
   </div>
