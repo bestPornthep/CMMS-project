@@ -228,6 +228,16 @@ export class PmMachinesComponent {
     return this.masterPlan.isWaitingForApproval(assetId);
   }
 
+  // Row actions are disabled for waiting machines and for machines of customers the user does not own.
+  actionDisabled(assetId: string): boolean {
+    return this.isLocked(assetId) || !this.masterPlan.canModifyMachine(assetId);
+  }
+
+  actionHint(assetId: string): string {
+    if (!this.masterPlan.canModifyMachine(assetId)) return MasterPlanService.NOT_OWNER;
+    return this.isLocked(assetId) ? this.lockMessage : '';
+  }
+
   resolveName(employeeId: string): string {
     return this.authService.getUser(employeeId)?.name || employeeId;
   }

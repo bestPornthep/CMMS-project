@@ -119,14 +119,14 @@
               </td>
               <td class="row-actions">
                 <div class="row-actions-inner">
-                  <button class="btn btn-ghost" [disabled]="isLocked(a.id)" [attr.title]="isLocked(a.id) ? (lockMessage | tr) : null"
+                  <button class="btn btn-ghost" [disabled]="actionDisabled(a.id)" [attr.title]="(actionHint(a.id) | tr) || null"
                     (click)="startEdit(a, $event)">{{ 'Edit' | tr }}</button>
-                  <button class="btn btn-ghost" *ngIf="a.isActive !== false" [disabled]="isLocked(a.id)"
-                    [attr.title]="isLocked(a.id) ? (lockMessage | tr) : null" (click)="askRemovePm(a, $event)">{{ 'Remove PM Type' | tr }}</button>
-                  <button class="btn btn-ghost danger" *ngIf="a.isActive !== false" [disabled]="isLocked(a.id)"
-                    [attr.title]="isLocked(a.id) ? (lockMessage | tr) : null" (click)="askDeactivate(a, $event)">{{ 'Deactivate' | tr }}</button>
-                  <button class="btn btn-ghost" *ngIf="a.isActive === false" [disabled]="isLocked(a.id)"
-                    [attr.title]="isLocked(a.id) ? (lockMessage | tr) : null" (click)="askReactivate(a, $event)">{{ 'Reactivate' | tr }}</button>
+                  <button class="btn btn-ghost" *ngIf="a.isActive !== false" [disabled]="actionDisabled(a.id)"
+                    [attr.title]="(actionHint(a.id) | tr) || null" (click)="askRemovePm(a, $event)">{{ 'Remove PM Type' | tr }}</button>
+                  <button class="btn btn-ghost danger" *ngIf="a.isActive !== false" [disabled]="actionDisabled(a.id)"
+                    [attr.title]="(actionHint(a.id) | tr) || null" (click)="askDeactivate(a, $event)">{{ 'Deactivate' | tr }}</button>
+                  <button class="btn btn-ghost" *ngIf="a.isActive === false" [disabled]="actionDisabled(a.id)"
+                    [attr.title]="(actionHint(a.id) | tr) || null" (click)="askReactivate(a, $event)">{{ 'Reactivate' | tr }}</button>
                 </div>
               </td>
             </tr>
