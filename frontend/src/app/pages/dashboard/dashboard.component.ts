@@ -106,47 +106,26 @@ export class DashboardComponent implements OnInit {
       .slice(0, 4);
   });
 
-  // Dynamic Chart Data (Simulating a 7-day lookback)
+  // PM tasks completed per day over the last 7 days, from real completedAt timestamps
   chartData = computed(() => {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    // Mock a distribution using real task counts as a base multiplier
-    const baseMultiplier = Math.max(1, Math.floor(this.totalWorkOrders() / 10));
-    
-    return days.map((day, i) => {
-      // Create some pseudo-random but deterministic data based on day index
-      const cm = Math.floor(Math.abs(Math.sin(i + 1) * 20 * baseMultiplier)) + 10;
-      const pm = Math.floor(Math.abs(Math.cos(i + 1) * 30 * baseMultiplier)) + 15;
-      const em = Math.floor(Math.abs(Math.sin(i + 3) * 10 * baseMultiplier)) + 5;
-      const total = cm + pm + em;
-      
-      return {
-        label: day,
-        cmPct: `${(cm / total) * 100}%`,
-        pmPct: `${(pm / total) * 100}%`,
-        emPct: `${(em / total) * 100}%`,
-        cmCount: cm,
-        pmCount: pm,
-        emCount: em
-      };
+    const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const counts = new Map<string, number>();
+    for (const t of this.tasks()) {
+      if (t.status !== 'Done' || !t.completedAt) continue;
+      const k = dayKey(new Date(t.completedAt));
+      counts.set(k, (counts.get(k) ?? 0) + 1);
+    }
+
+    const today = new Date();
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - i));
+      return { label: d.toLocaleDateString('en-US', { weekday: 'short' }), count: counts.get(dayKey(d)) ?? 0 };
     });
+    const max = Math.max(1, ...days.map(d => d.count));
+    return days.map(d => ({ ...d, pct: `${(d.count / max) * 100}%` }));
   });
-  
-  chartTotals = computed(() => {
-    const data = this.chartData();
-    const cmTotal = data.reduce((sum, d) => sum + d.cmCount, 0);
-    const pmTotal = data.reduce((sum, d) => sum + d.pmCount, 0);
-    const emTotal = data.reduce((sum, d) => sum + d.emCount, 0);
-    const grandTotal = cmTotal + pmTotal + emTotal;
-    
-    return {
-      cm: cmTotal,
-      pm: pmTotal,
-      em: emTotal,
-      cmPctStr: `${Math.round((cmTotal / grandTotal) * 100)}%`,
-      pmPctStr: `${Math.round((pmTotal / grandTotal) * 100)}%`,
-      emPctStr: `${Math.round((emTotal / grandTotal) * 100)}%`
-    };
-  });
+
+  chartTotal = computed(() => this.chartData().reduce((sum, d) => sum + d.count, 0));
 
   ngOnInit() {
     setTimeout(() => {

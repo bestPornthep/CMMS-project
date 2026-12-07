@@ -6,10 +6,6 @@
       <h1 class="page-title">{{ 'PM Master Plan' | tr }}</h1>
     </div>
     <div class="header-actions">
-      <button class="btn btn-outline" *ngIf="isDevBuild" (click)="loadMockPreviewData()">
-        <span class="material-symbols-outlined">science</span>
-        {{ (mockTasks().length > 0 ? 'Clear Mock Preview Data' : 'Load Mock Preview Data') | tr }}
-      </button>
       <button class="btn btn-primary" (click)="printPlan()">
         <span class="material-symbols-outlined">picture_as_pdf</span> {{ 'Export to PDF' | tr }}
       </button>

@@ -94,7 +94,6 @@ const THAI_TRANSLATIONS: Record<string, string> = {
   // Machines page
   'Manage Machines': 'จัดการเครื่องจักร',
   'Add new machines and manage existing ones': 'เพิ่มเครื่องจักรใหม่และจัดการเครื่องจักรที่มีอยู่',
-  'Test with mock data (dev only, no real save)': 'ทดสอบด้วยข้อมูลจำลอง (สำหรับนักพัฒนาเท่านั้น ไม่บันทึกจริง)',
   'Add New Machine': 'เพิ่มเครื่องจักรใหม่',
   'Customer': 'ลูกค้า',
   'Select or type new customer...': 'เลือกหรือพิมพ์ลูกค้าใหม่...',
@@ -610,7 +609,6 @@ const THAI_TRANSLATIONS: Record<string, string> = {
   'Master Plan Approvals': 'การอนุมัติแผนแม่บท',
   'PM Document': 'เอกสาร PM',
   'Structural changes to the Master Plan (machines, PM types) wait here until a Manager/Admin approves.': 'การเปลี่ยนแปลงโครงสร้างของแผนแม่บท (เครื่องจักร, ประเภท PM) จะรออยู่ที่นี่จนกว่าผู้จัดการ/ผู้ดูแลระบบจะอนุมัติ',
-  'Load mock pending changes (dev only)': 'โหลดข้อมูลจำลองการเปลี่ยนแปลงที่รออนุมัติ (เฉพาะ dev)',
   'Approve Selected': 'อนุมัติที่เลือก',
   'Recently Resolved': 'ตัดสินแล้วล่าสุด',
   'No pending Master Plan changes. Routine on-time work never lands here.': 'ไม่มีการเปลี่ยนแปลงแผนแม่บทที่รออนุมัติ งานประจำที่ตรงเวลาจะไม่มาอยู่ที่นี่',

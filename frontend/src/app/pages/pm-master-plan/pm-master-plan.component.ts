@@ -8,8 +8,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
-import { Asset, PMTask } from '../../core/models/pm.model';
-import { environment } from '../../../environments/environment';
+import { Asset } from '../../core/models/pm.model';
 
 interface MasterPlanMark {
   code: string;
@@ -52,50 +51,7 @@ export class PmMasterPlanComponent implements OnInit {
       .catch(console.error);
   }
 
-  // Dev-only: synthetic tasks (one per unit: Hour/Day/Week/Month/Quarter/Year) attached to one
-  // real asset, so every color in the legend can be previewed without needing real data of
-  // every type. Purely client-side (mockTasks signal) — never sent to the API.
-  isDevBuild = !environment.production;
-  mockTasks = signal<PMTask[]>([]);
-  tasks = computed(() => [...this.pmStore.planTasks(), ...this.mockTasks()]);
-
-  loadMockPreviewData() {
-    if (this.mockTasks().length > 0) {
-      this.mockTasks.set([]);
-      return;
-    }
-    // Must pick an asset that's actually visible under the current role/department/product/search
-    // filters — picking from the full unfiltered asset list could silently target a machine an
-    // engineer/technician can't see, making the mock data look like it "did nothing".
-    const asset = this.filteredAssets()[0] ?? this.pmStore.assets()[0];
-    if (!asset) return;
-    const year = this.selectedYear();
-    let seq = 0;
-    const makeTask = (frequency: string, date: Date): PMTask => {
-      seq++;
-      return {
-        id: `MOCK-MP-${seq}`,
-        title: `[MOCK PREVIEW] ${frequency}`,
-        description: '',
-        frequency,
-        assetId: asset.id,
-        nextDueDate: date,
-        estimatedHours: 1,
-        status: 'Pending',
-        productId: asset.location,
-        department: asset.department
-      };
-    };
-
-    const generated: PMTask[] = [];
-    for (let i = 0; i < 5; i++) generated.push(makeTask('4 Hour(s)', new Date(year, 0, 2 + i)));
-    for (let i = 0; i < 6; i++) generated.push(makeTask('Daily', new Date(year, 1, 2 + i)));
-    for (let w = 0; w < 6; w++) generated.push(makeTask('Weekly', new Date(year, 2, 1 + w * 7)));
-    for (let m = 0; m < 12; m++) generated.push(makeTask('Monthly', new Date(year, m, 15)));
-    for (const m of [0, 3, 6, 9]) generated.push(makeTask('Quarterly', new Date(year, m, 22)));
-    generated.push(makeTask('Yearly', new Date(year, 6, 1)));
-    this.mockTasks.set(generated);
-  }
+  tasks = computed(() => this.pmStore.planTasks());
 
   get currentUser() { return this.authService.currentUser(); }
 
