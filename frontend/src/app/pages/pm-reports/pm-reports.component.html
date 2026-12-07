@@ -240,7 +240,7 @@
         <span>THAILAND, LTD.</span>
       </div>
       <div class="kpm-title">{{ page.frequency | uppercase }} PREVENTIVE MAINTENANCE CHECK SHEET</div>
-      <div class="kpm-year">Year : {{ page.year }} &nbsp;&nbsp; Month : {{ page.monthLabel }} &nbsp;&nbsp; Type : {{ page.frequency }}</div>
+      <div class="kpm-year">Year : {{ page.year }} &nbsp;&nbsp; {{ page.periodCaption }} : {{ page.monthLabel }} &nbsp;&nbsp; Type : {{ page.frequency }}</div>
     </div>
 
     <!-- ── Main check sheet table (grid: checklist rows × period columns) ── -->
@@ -254,7 +254,7 @@
         <col style="width:25px">
         <col style="width:210px">
         <col style="width:48px">
-        <col *ngFor="let c of page.columns" style="width:52px">
+        <col *ngFor="let c of page.columns" [style.width.px]="page.colWidth">
       </colgroup>
       <thead>
         <!-- Row 1: Machine Name + "Work Week" spanning header -->
@@ -264,8 +264,7 @@
         </tr>
         <!-- Row 2: Machine No + axis labels -->
         <tr>
-          <th class="kpm-meta-label" colspan="1">MACHINE NO. :</th>
-          <th class="kpm-meta-value">{{ page.assetId }}</th>
+          <th class="kpm-meta-label" colspan="2">MACHINE NO. : <span class="kpm-meta-inline">{{ page.assetId }}</span></th>
           <th class="kpm-month-label">{{ page.columnAxisLabel }}</th>
           <th class="kpm-month-col" *ngFor="let c of page.columns">{{ c.label }}</th>
         </tr>
@@ -327,7 +326,7 @@
         <div>Ref.Doc.P-EN-7.5-01</div>
         <div>QSD : 10000040841</div>
       </div>
-      <div class="kpm-doc-center">DC : 374750 &nbsp;&nbsp; FM-MF-02</div>
+      <div class="kpm-doc-center">{{ page.formNumber }}</div>
       <div class="kpm-doc-right">
         <div>Effective Date: 27/Sep/2021</div>
         <div>Rev.L</div>
