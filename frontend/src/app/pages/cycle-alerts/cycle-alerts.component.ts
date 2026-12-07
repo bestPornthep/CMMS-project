@@ -8,7 +8,7 @@ import { Asset, CycleCounter, CycleEventRow, CycleResetRow, User } from '../../c
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { environment } from '../../../environments/environment';
 
-type ModalKind = 'form' | 'reset' | 'add' | 'log' | 'key' | 'history' | 'delete';
+type ModalKind = 'form' | 'reset' | 'add' | 'key' | 'history' | 'delete';
 
 @Component({
   selector: 'app-cycle-alerts',
@@ -31,7 +31,6 @@ export class CycleAlertsComponent {
   target = signal<CycleCounter | null>(null);
   apiKey = signal('');
   history = signal<{ events: CycleEventRow[]; resets: CycleResetRow[] }>({ events: [], resets: [] });
-  logPreview = signal<{ matches: number; cycles: number; alreadyImported: boolean } | null>(null);
 
   user = this.auth.currentUser;
   isTechnician = computed(() => this.user()?.baseRole === 'technician');
@@ -56,8 +55,6 @@ export class CycleAlertsComponent {
   formPerMatch = 1;
   addCyclesValue: number | null = null;
   note = '';
-  logFileName = '';
-  private logContent = '';
 
   constructor() {
     this.load();
@@ -101,7 +98,8 @@ export class CycleAlertsComponent {
   }
 
   curlExample(c: CycleCounter) {
-    return `curl -X POST ${this.apiUrl(c)} -H "X-Api-Key: ${this.apiKey()}" -H "Content-Type: application/json" -d "{\\"cycles\\": 1}"`;
+    const base = `curl -X POST ${this.apiUrl(c)} -H "X-Api-Key: ${this.apiKey()}" -H "Content-Type: application/json"`;
+    return `# Count cycles directly\n${base} -d "{\\"cycles\\": 1}"\n\n# Or send raw log text (counted by the log keyword)\n${base} -d "{\\"log\\": \\"...log lines...\\"}"`;
   }
 
   updateSearch(event: Event) {
@@ -112,9 +110,6 @@ export class CycleAlertsComponent {
     this.target.set(c);
     this.note = '';
     this.addCyclesValue = null;
-    this.logPreview.set(null);
-    this.logFileName = '';
-    this.logContent = '';
     this.modal.set(kind);
   }
 
@@ -225,26 +220,6 @@ export class CycleAlertsComponent {
     } catch {
       this.toast.error('Copy failed. Select the text and copy it manually.');
     }
-  }
-
-  async onLogFile(event: Event) {
-    const c = this.target();
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!c || !file) return;
-    this.logFileName = file.name;
-    this.logContent = await file.text();
-    this.logPreview.set(null);
-    try {
-      this.logPreview.set(await this.api.previewCycleLog(c.id, file.name, this.logContent));
-    } catch (err) {
-      this.fail(err, 'Could not read this log file.');
-    }
-  }
-
-  async confirmLog() {
-    const c = this.target();
-    if (!c) return;
-    await this.run(() => this.api.confirmCycleLog(c.id, this.logFileName, this.logContent), 'Log imported.', 'Failed to import log.');
   }
 
   private async run(action: () => Promise<unknown>, ok: string, fallback: string) {

@@ -1,4 +1,4 @@
-﻿import { Injectable, signal } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
 export type Language = 'en' | 'th';
 
@@ -407,7 +407,6 @@ const THAI_TRANSLATIONS: Record<string, string> = {
   'Last Update': 'อัปเดตล่าสุด',
   'Estimated from the last 7 days': 'ประมาณการจาก 7 วันล่าสุด',
   'Add Cycles': 'เพิ่มรอบ',
-  'Upload Log': 'อัปโหลดล็อก',
   'Reset': 'รีเซ็ต',
   'New API Key': 'สร้างคีย์ใหม่',
   'No cycle alerts found.': 'ไม่พบการแจ้งเตือนรอบ',
@@ -419,7 +418,7 @@ const THAI_TRANSLATIONS: Record<string, string> = {
   'Unit': 'หน่วย',
   'Log Keyword (optional)': 'คำค้นในล็อก (ไม่บังคับ)',
   'Cycles Per Log Match': 'รอบต่อหนึ่งรายการที่ตรงกัน',
-  'Log upload counts lines containing the keyword (or every non-empty line if blank) times cycles per match.': 'การอัปโหลดล็อกจะนับบรรทัดที่มีคำค้น (หรือทุกบรรทัดที่ไม่ว่างหากเว้นว่าง) คูณจำนวนรอบต่อรายการ',
+  'When a machine sends raw log text to the API, lines containing the keyword (or every non-empty line if blank) are counted, times cycles per match.': 'เมื่อเครื่องส่งข้อความล็อกดิบมาที่ API ระบบจะนับบรรทัดที่มีคำค้น (หรือทุกบรรทัดที่ไม่ว่างหากเว้นว่าง) คูณจำนวนรอบต่อรายการ',
   'API Key': 'คีย์ API',
   'Copy this key now. It is shown only once; generate a new one if lost.': 'คัดลอกคีย์นี้ตอนนี้ เพราะแสดงเพียงครั้งเดียว หากหายให้สร้างคีย์ใหม่',
   'Machine call example (send +N cycles per call):': 'ตัวอย่างการเรียกจากเครื่อง (ส่ง +N รอบต่อครั้ง):',
@@ -429,10 +428,6 @@ const THAI_TRANSLATIONS: Record<string, string> = {
   'Note (optional)': 'หมายเหตุ (ไม่บังคับ)',
   'Use a negative number to correct a mistake.': 'ใช้เลขติดลบเพื่อแก้ไขข้อผิดพลาด',
   'Cycles': 'รอบ',
-  'Upload Log File': 'อัปโหลดไฟล์ล็อก',
-  'matching lines': 'บรรทัดที่ตรงกัน',
-  'This file was already imported.': 'ไฟล์นี้ถูกนำเข้าแล้ว',
-  'Confirm Import': 'ยืนยันการนำเข้า',
   'Recent counts': 'การนับล่าสุด',
   'No counts yet.': 'ยังไม่มีการนับ',
   'Resets': 'การรีเซ็ต',
@@ -457,9 +452,6 @@ const THAI_TRANSLATIONS: Record<string, string> = {
   'Failed to regenerate key.': 'สร้างคีย์ใหม่ไม่สำเร็จ',
   'Copied.': 'คัดลอกแล้ว',
   'Copy failed. Select the text and copy it manually.': 'คัดลอกไม่สำเร็จ กรุณาเลือกข้อความและคัดลอกเอง',
-  'Could not read this log file.': 'ไม่สามารถอ่านไฟล์ล็อกนี้ได้',
-  'Log imported.': 'นำเข้าล็อกแล้ว',
-  'Failed to import log.': 'นำเข้าล็อกไม่สำเร็จ',
   'Failed to load history.': 'โหลดประวัติไม่สำเร็จ',
 
   // Profile Config

@@ -60,16 +60,4 @@ export class CycleCountersController {
   manual(@Param('id', ParseIntPipe) id: number, @Body() body: any, @CurrentUser() user: any) {
     return this.svc.manualAdd(user, id, body);
   }
-
-  @UseGuards(JwtAuthGuard)
-  @Post(':id/log-preview')
-  logPreview(@Param('id', ParseIntPipe) id: number, @Body() body: any, @CurrentUser() user: any) {
-    return this.svc.logPreview(user, id, body);
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Post(':id/log-confirm')
-  logConfirm(@Param('id', ParseIntPipe) id: number, @Body() body: any, @CurrentUser() user: any) {
-    return this.svc.logConfirm(user, id, body);
-  }
 }

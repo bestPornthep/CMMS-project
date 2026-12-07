@@ -176,15 +176,6 @@ export class ApiService {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/cycle-counters/${id}/manual`, { cycles, note }));
   }
 
-  previewCycleLog(id: number, fileName: string, content: string): Promise<{ matches: number; cycles: number; alreadyImported: boolean }> {
-    return firstValueFrom(this.http.post<{ matches: number; cycles: number; alreadyImported: boolean }>(
-      `${this.baseUrl}/cycle-counters/${id}/log-preview`, { fileName, content }));
-  }
-
-  confirmCycleLog(id: number, fileName: string, content: string): Promise<void> {
-    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/cycle-counters/${id}/log-confirm`, { fileName, content }));
-  }
-
   getNotifications(): Promise<AppNotification[]> {
     return firstValueFrom(this.http.get<AppNotification[]>(`${this.baseUrl}/notifications`));
   }

@@ -78,12 +78,9 @@ describe('CycleCountersService', () => {
     await expect(svc.reset(tech, 1)).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('counts log lines by keyword times cycles-per-match and blocks re-import', async () => {
+  it('counts log lines sent to the ingest API by keyword times cycles-per-match', async () => {
     const { svc, prisma } = build({ logKeyword: 'TEST', logCyclesPerMatch: 2 });
-    const mgr = { baseRole: 'manager', employeeId: 'M9', ownedProducts: [] };
-    const content = 'a TEST\nb\nTEST c\n';
-    expect(await svc.logPreview(mgr, 1, { content })).toMatchObject({ matches: 2, cycles: 4, alreadyImported: false });
-    prisma.cycleEvent.findFirst.mockResolvedValue({ id: 1 });
-    await expect(svc.logConfirm(mgr, 1, { content })).rejects.toBeInstanceOf(BadRequestException);
+    await svc.ingest(1, KEY, { log: 'a TEST\nb\nTEST c\n' });
+    expect(prisma.cycleEvent.create).toHaveBeenCalledWith({ data: expect.objectContaining({ delta: 4, source: 'log' }) });
   });
 });

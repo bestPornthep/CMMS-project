@@ -217,7 +217,9 @@ export class CycleCountersService {
     if (!counter.isActive) throw new ForbiddenException('Counter is inactive');
     this.throttle(id);
 
-    const cycles = Number(body?.cycles ?? 1);
+    const isLog = typeof body?.log === 'string';
+    const cycles = isLog ? this.countLog(counter, body.log).cycles : Number(body?.cycles ?? 1);
+    if (isLog && cycles === 0) return { counted: 0, currentCount: counter.currentCount };
     if (!Number.isInteger(cycles) || cycles <= 0 || cycles > MAX_CYCLES_PER_CALL) {
       throw new BadRequestException('cycles must be a positive integer');
     }
@@ -229,7 +231,7 @@ export class CycleCountersService {
       });
       if (dup) return { duplicate: true, currentCount: counter.currentCount };
     }
-    return this.applyDelta(counter, cycles, 'api', { externalId: eventId });
+    return this.applyDelta(counter, cycles, isLog ? 'log' : 'api', { externalId: eventId });
   }
 
   private throttle(id: number) {
@@ -240,47 +242,13 @@ export class CycleCountersService {
     this.hits.set(id, recent);
   }
 
-  // ── Log files ─────────────────────────────────────────────────────────────
+  // ── Log counting ─────────────────────────────────────────────────────────────
 
   private countLog(counter: any, content: string) {
     const lines = content.split(/\r?\n/).filter((l) => l.trim() !== '');
     const kw = counter.logKeyword?.toLowerCase();
     const matches = kw ? lines.filter((l) => l.toLowerCase().includes(kw)).length : lines.length;
     return { matches, cycles: matches * counter.logCyclesPerMatch };
-  }
-
-  private fileHash(content: string) {
-    return `log:${createHash('sha256').update(content).digest('hex')}`;
-  }
-
-  async logPreview(user: any, id: number, body: any) {
-    const counter = await this.getManaged(user, id);
-    const content = String(body?.content ?? '');
-    if (!content.trim()) throw new BadRequestException('Log file is empty');
-    const hash = this.fileHash(content);
-    const dup = await this.prisma.cycleEvent.findFirst({
-      where: { counterId: id, externalId: hash },
-      select: { id: true },
-    });
-    return { ...this.countLog(counter, content), alreadyImported: !!dup };
-  }
-
-  async logConfirm(user: any, id: number, body: any) {
-    const counter = await this.getManaged(user, id);
-    const content = String(body?.content ?? '');
-    const hash = this.fileHash(content);
-    const dup = await this.prisma.cycleEvent.findFirst({
-      where: { counterId: id, externalId: hash },
-      select: { id: true },
-    });
-    if (dup) throw new BadRequestException('This log file was already imported');
-    const { cycles } = this.countLog(counter, content);
-    if (cycles <= 0) throw new BadRequestException('No cycles found in this log file');
-    return this.applyDelta(counter, cycles, 'log', {
-      externalId: hash,
-      note: String(body?.fileName ?? '').slice(0, 300) || undefined,
-      createdBy: user.employeeId,
-    });
   }
 
   // ── Core: add cycles + fire alerts ────────────────────────────────────────

@@ -53,7 +53,6 @@
                 <button class="btn btn-ghost action-btn" (click)="openHistory(c)">{{ 'History' | tr }}</button>
                 <ng-container *ngIf="canManage(c)">
                   <button class="btn btn-ghost action-btn" (click)="open('add', c)">{{ 'Add Cycles' | tr }}</button>
-                  <button class="btn btn-ghost action-btn" (click)="open('log', c)">{{ 'Upload Log' | tr }}</button>
                   <button class="btn btn-ghost action-btn" (click)="open('reset', c)">{{ 'Reset' | tr }}</button>
                   <button class="btn btn-ghost action-btn" (click)="openForm(c)">{{ 'Edit' | tr }}</button>
                   <button class="btn btn-ghost action-btn" (click)="regenerateKey(c)">{{ 'New API Key' | tr }}</button>
@@ -81,7 +80,7 @@
     <div class="card-body" style="padding:0; display:flex; flex-direction:column; gap:14px;">
       <div class="form-group">
         <label class="form-label">{{ 'Machine' | tr | uppercase }}</label>
-        <select class="form-input" [(ngModel)]="formAssetId" [disabled]="target() !== null">
+        <select class="form-select" [(ngModel)]="formAssetId" [disabled]="target() !== null">
           <option value="">{{ 'Select machine' | tr }}</option>
           <option *ngFor="let a of manageableAssets()" [value]="a.id">{{ a.id }} — {{ a.name }}</option>
         </select>
@@ -106,7 +105,7 @@
       </div>
       <div class="form-group" *ngIf="canAssignOwner()">
         <label class="form-label">{{ 'Owner' | tr | uppercase }}</label>
-        <select class="form-input" [(ngModel)]="formOwnerId">
+        <select class="form-select" [(ngModel)]="formOwnerId">
           <option *ngFor="let u of ownerChoices()" [value]="u.employeeId">{{ u.employeeId }} — {{ u.name }}</option>
         </select>
       </div>
@@ -120,7 +119,7 @@
           <input type="number" min="1" class="form-input" [(ngModel)]="formPerMatch" />
         </div>
       </div>
-      <p class="hint">{{ 'Log upload counts lines containing the keyword (or every non-empty line if blank) times cycles per match.' | tr }}</p>
+      <p class="hint">{{ 'When a machine sends raw log text to the API, lines containing the keyword (or every non-empty line if blank) are counted, times cycles per match.' | tr }}</p>
     </div>
     <div style="display:flex; gap:8px; margin-top:16px;">
       <button class="btn btn-primary" style="flex:1; justify-content:center;" (click)="submitForm()" [disabled]="saving()">{{ 'Save' | tr }}</button>
@@ -175,24 +174,6 @@
     </div>
     <div style="display:flex; gap:8px; margin-top:16px;">
       <button class="btn btn-primary" style="flex:1; justify-content:center;" (click)="confirmAdd()" [disabled]="saving()">{{ 'Add' | tr }}</button>
-      <button class="btn btn-ghost" style="flex:1; justify-content:center;" (click)="close()">{{ 'Cancel' | tr }}</button>
-    </div>
-  </div>
-
-  <!-- Log upload -->
-  <div class="template-modal" [class.open]="modal() === 'log'" style="max-width:480px; width:95%;">
-    <div class="modal-header">
-      <h2 class="modal-title">{{ 'Upload Log File' | tr }}</h2>
-      <p class="modal-sub">{{ target()?.assetId }} — {{ target()?.partName }}</p>
-    </div>
-    <input type="file" accept=".log,.txt,.csv" (change)="onLogFile($event)" />
-    <div *ngIf="logPreview() as p" style="margin-top:16px;">
-      <div style="font-weight:700;">{{ p.matches | number }} {{ 'matching lines' | tr }} → +{{ p.cycles | number }} {{ target()?.unit }}</div>
-      <div class="hint" *ngIf="p.alreadyImported" style="color:var(--color-error-mid);">{{ 'This file was already imported.' | tr }}</div>
-    </div>
-    <div style="display:flex; gap:8px; margin-top:16px;">
-      <button class="btn btn-primary" style="flex:1; justify-content:center;" (click)="confirmLog()"
-        [disabled]="saving() || !logPreview() || logPreview()!.alreadyImported || logPreview()!.cycles <= 0">{{ 'Confirm Import' | tr }}</button>
       <button class="btn btn-ghost" style="flex:1; justify-content:center;" (click)="close()">{{ 'Cancel' | tr }}</button>
     </div>
   </div>
