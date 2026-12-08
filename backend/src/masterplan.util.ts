@@ -6,7 +6,7 @@ export interface NewPmTypeDetail {
   description?: string;
   estimatedHours?: number;
   partsRequired?: PartsRequiredItem[];
-  checklist?: { text: string; requiresPhoto?: boolean; requiresValue?: boolean }[];
+  checklist?: { text: string; requiresPhoto?: boolean; requiresValue?: boolean; partIds?: number[] }[];
   startDate?: string | Date;
   isRecurring?: boolean;
 }

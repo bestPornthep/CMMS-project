@@ -7,6 +7,7 @@ import { CreatePmTaskDto } from './dto/create-pm-task.dto';
 import { diffChecklist } from './checklist-diff.util';
 import { normalizeFrequency } from './frequency.util';
 import { assertPartsRequired } from './parts.util';
+import { assertStepParts, assertStepPhotos, stripUnknownStepParts } from './step-parts.util';
 
 // Done tasks are history; Cancelled tasks must stay cancelled — series edits never touch either.
 const FINISHED_STATUSES = ['Done', 'Cancelled'];
@@ -100,6 +101,7 @@ export class PmTasksController {
 
   @Post()
   async create(@Body() body: CreatePmTaskDto, @CurrentUser() user: any) {
+    assertStepParts(body.checklist, body.partsRequired);
     const hasPermission =
       user.baseRole === 'admin' ||
       user.baseRole === 'manager' ||
@@ -166,6 +168,9 @@ export class PmTasksController {
     if (!existing) {
       throw new NotFoundException(`Task ${id} not found`);
     }
+    if (body.checklist !== undefined || body.partsRequired !== undefined) {
+      assertStepParts(body.checklist ?? existing.checklist, body.partsRequired ?? existing.partsRequired);
+    }
 
     const isOwner =
       user.baseRole === 'admin' ||
@@ -226,6 +231,10 @@ export class PmTasksController {
       }
     }
     // ────────────────────────────────────────────────────────────────────────
+
+    if (body.status === 'Pending Approval') {
+      assertStepPhotos(existing.checklist, body.checklist ?? existing.checklist);
+    }
 
     const data: any = {};
     if (body.title !== undefined) data.title = body.title;
@@ -450,6 +459,7 @@ export class PmTasksController {
   @Post('schedule')
   async createSchedule(@Body() body: any, @CurrentUser() user: any) {
     assertPartsRequired(body.partsRequired);
+    assertStepParts(body.checklist, body.partsRequired);
     const hasPermission =
       user.baseRole === 'admin' ||
       user.baseRole === 'manager' ||
@@ -518,6 +528,9 @@ export class PmTasksController {
 
       const checklistChanges =
         body.checklist !== undefined ? diffChecklist(this.parseChecklist(schedule.checklist), body.checklist) : [];
+      if (body.checklist !== undefined || body.partsRequired !== undefined) {
+        assertStepParts(body.checklist ?? schedule.checklist, body.partsRequired ?? schedule.partsRequired);
+      }
 
       const scheduleData: any = {};
       if (body.title !== undefined) scheduleData.title = body.title;
@@ -580,6 +593,9 @@ export class PmTasksController {
 
     const checklistChanges =
       body.checklist !== undefined ? diffChecklist(this.parseChecklist(tasks[0].checklist), body.checklist) : [];
+    if (body.checklist !== undefined || body.partsRequired !== undefined) {
+      assertStepParts(body.checklist ?? tasks[0].checklist, body.partsRequired ?? tasks[0].partsRequired);
+    }
     const updatedTasks = await this.applyScheduleUpdatesToTasks(tasks, seriesId, body);
     await this.logChecklistChange(user, seriesId, tasks[0].title, tasks[0].productId, tasks[0].department, checklistChanges);
     return updatedTasks;
@@ -598,7 +614,7 @@ export class PmTasksController {
     }
   }
 
-  private parseChecklist(raw: unknown): { text: string; requiresPhoto?: boolean; requiresValue?: boolean }[] {
+  private parseChecklist(raw: unknown): { text: string; requiresPhoto?: boolean; requiresValue?: boolean; partIds?: number[] }[] {
     try {
       const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
       return Array.isArray(parsed) ? parsed : [];
@@ -640,7 +656,10 @@ export class PmTasksController {
         if (body.assignedTo !== undefined) data.assignedTo = body.assignedTo;
       }
       if (body.checklist !== undefined) {
-        data.checklist = JSON.stringify(this.carryOverProgress(task.checklist, body.checklist));
+        const carried = this.carryOverProgress(task.checklist, body.checklist);
+        // A task whose own parts list was not updated may lack a part the series now links; drop those links.
+        const taskParts = data.partsRequired ?? task.partsRequired;
+        data.checklist = JSON.stringify(stripUnknownStepParts(carried, taskParts));
       }
 
       const updated = await this.prisma.pmTask.update({

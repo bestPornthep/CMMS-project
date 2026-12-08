@@ -1,6 +1,6 @@
 import {
   IsString, IsNotEmpty, IsNumber, IsPositive, IsDateString,
-  IsArray, IsOptional, IsIn, ValidateNested, IsBoolean, ValidateBy,
+  IsArray, IsOptional, IsIn, ValidateNested, IsBoolean, IsInt, ValidateBy,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { isPartsRequired, PartsRequiredItem } from '../parts.util';
@@ -17,6 +17,12 @@ class ChecklistItemDto {
   @IsOptional()
   @IsBoolean()
   requiresValue?: boolean;
+
+  // Inventory part ids (from partsRequired) this step uses; such a step always needs a photo.
+  @IsOptional()
+  @IsArray()
+  @IsInt({ each: true })
+  partIds?: number[];
 }
 
 export class CreatePmTaskDto {
