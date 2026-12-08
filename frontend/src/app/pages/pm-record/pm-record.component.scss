@@ -460,6 +460,15 @@
   .part-line-stock { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-secondary); }
   .part-line-stock.muted, .part-hint { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
   .part-loc { color: var(--text-muted); }
+  .part-withdraw-note {
+    display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin-bottom: 10px;
+    background: var(--blue-light); color: var(--blue-text); border-radius: var(--radius-md); font-size: 12.5px; line-height: 1.5;
+  }
+  .part-withdraw-note > .material-symbols-outlined { font-size: 18px; flex-shrink: 0; }
+  .part-withdraw-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .part-task-id { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .part-task-id code { font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+  .part-task-id .btn { padding: 4px 10px; font-size: 12px; }
 
   /* Responsive */
   @media(max-width:1023px) {

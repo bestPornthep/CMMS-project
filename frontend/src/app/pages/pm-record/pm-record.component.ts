@@ -388,6 +388,15 @@ export class PmRecordComponent implements OnInit, OnDestroy {
     return isLinkedPart(item) ? item : null;
   }
 
+  async copyTaskId(id: string) {
+    try {
+      await navigator.clipboard.writeText(id);
+      this.toast.success('Task ID copied.');
+    } catch {
+      this.toast.error('Could not copy. Select the task ID and copy it manually.');
+    }
+  }
+
   // In the single-column layout the detail card sits below the list, so bring it into view
   scrollToDetail() {
     if (!window.matchMedia('(max-width: 1199px)').matches) return;

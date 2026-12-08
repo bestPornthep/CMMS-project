@@ -114,6 +114,18 @@
             <div
               style="font-size:12px;font-weight:700;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:12px;">
               {{ 'Parts Required' | tr }}</div>
+            <div class="part-withdraw-note" *ngIf="!isApprover">
+              <span class="material-symbols-outlined">info</span>
+              <div class="part-withdraw-text">
+                <div>{{ 'When you withdraw these parts from Inventory, type this task ID exactly in the Work Order / PM Task ID field. If you return parts, use the same task ID.' | tr }}</div>
+                <div class="part-task-id">
+                  <code>{{ selectedTask.id }}</code>
+                  <button type="button" class="btn btn-ghost" (click)="copyTaskId(selectedTask.id)">
+                    <span class="material-symbols-outlined">content_copy</span> {{ 'Copy' | tr }}
+                  </button>
+                </div>
+              </div>
+            </div>
             <div class="parts-list">
               <div class="part-line" *ngFor="let p of selectedTask.partsRequired">
                 <ng-container *ngIf="asLinkedPart(p) as lp; else legacyPart">
