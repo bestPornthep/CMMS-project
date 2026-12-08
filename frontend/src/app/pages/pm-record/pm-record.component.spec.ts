@@ -7,7 +7,7 @@ import { PmStore } from '../../core/services/pm-store.service';
 import { PmTaskService } from '../../core/services/pm-task.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ApiService } from '../../core/services/api.service';
-import { InventoryResult, PartStock, PMTask } from '../../core/models/pm.model';
+import { InventoryResult, PartStock, PartUsage, PMTask } from '../../core/models/pm.model';
 
 const task = (over: Partial<PMTask> = {}): PMTask => ({
   id: 'T1', assetId: 'A', title: 'Monthly check', description: '', frequency: 'Monthly',
@@ -22,7 +22,10 @@ const BEARING_STOCK: PartStock = {
 
 // Logic only: the component is created but never rendered, so no store or route wiring is needed.
 function setup() {
-  const api = { getPartsStock: vi.fn(async (): Promise<InventoryResult<PartStock>> => ({ available: true, parts: [BEARING_STOCK] })) };
+  const api = {
+    getPartsStock: vi.fn(async (): Promise<InventoryResult<PartStock>> => ({ available: true, parts: [BEARING_STOCK] })),
+    getPartUsage: vi.fn(async (_taskId: string): Promise<InventoryResult<PartUsage>> => ({ available: true, parts: [] })),
+  };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -81,5 +84,68 @@ describe('PmRecordComponent — required parts stock', () => {
 
     expect(component.partStockState()).toBe('idle');
     expect(component.stockOf(BEARING)).toBeUndefined();
+  });
+});
+
+describe('PmRecordComponent — parts used in Inventory', () => {
+  const usage = (partId: number, issued: number, returned: number): PartUsage => ({
+    partId, partNumber: `P-${partId}`, issued, returned, net: issued - returned
+  });
+
+  it('reads usage by task id and splits planned from unplanned parts', async () => {
+    const { component, api } = setup();
+    api.getPartUsage.mockResolvedValueOnce({ available: true, parts: [usage(7, 3, 1), usage(9, 2, 0)] });
+
+    component.selectTask(task({ id: 'PM-THC-1', partsRequired: [BEARING] }));
+    await vi.waitFor(() => expect(component.partUsageState()).toBe('ready'));
+
+    expect(api.getPartUsage).toHaveBeenCalledWith('PM-THC-1');
+    expect(component.usageOf(BEARING)?.net).toBe(2);
+    expect(component.unplannedUsage().map(u => u.partId)).toEqual([9]);
+  });
+
+  it('does not list a part that was only returned as unplanned', async () => {
+    const { component, api } = setup();
+    api.getPartUsage.mockResolvedValueOnce({ available: true, parts: [usage(9, 0, 1)] });
+
+    component.selectTask(task({ partsRequired: [BEARING] }));
+    await vi.waitFor(() => expect(component.partUsageState()).toBe('ready'));
+
+    expect(component.unplannedUsage()).toEqual([]);
+  });
+
+  it('does not call Inventory for a task without parts', () => {
+    const { component, api } = setup();
+
+    component.selectTask(task({ partsRequired: undefined }));
+
+    expect(api.getPartUsage).not.toHaveBeenCalled();
+    expect(component.partUsageState()).toBe('idle');
+  });
+
+  it('reports unavailable when Inventory is down or the request fails', async () => {
+    const { component, api } = setup();
+    api.getPartUsage.mockResolvedValueOnce({ available: false, parts: [] });
+    component.selectTask(task({ partsRequired: [BEARING] }));
+    await vi.waitFor(() => expect(component.partUsageState()).toBe('unavailable'));
+
+    api.getPartUsage.mockRejectedValueOnce(new Error('network'));
+    component.selectTask(task({ partsRequired: [BEARING] }));
+    await vi.waitFor(() => expect(component.partUsageState()).toBe('unavailable'));
+    expect(component.usageOf(BEARING)).toBeUndefined();
+  });
+
+  it('ignores a slow answer for a task that is no longer selected', async () => {
+    const { component, api } = setup();
+    let release!: (r: InventoryResult<PartUsage>) => void;
+    api.getPartUsage.mockImplementationOnce(() => new Promise(res => { release = res; }));
+
+    component.selectTask(task({ partsRequired: [BEARING] }));
+    component.selectTask(task({ id: 'T2', partsRequired: undefined }));
+    release({ available: true, parts: [usage(7, 2, 0)] });
+    await Promise.resolve();
+
+    expect(component.partUsageState()).toBe('idle');
+    expect(component.usageOf(BEARING)).toBeUndefined();
   });
 });

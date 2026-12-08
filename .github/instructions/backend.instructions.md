@@ -36,6 +36,7 @@ applyTo: "backend/**"
 - `InventoryService` is a read-only client for the Inventory system (`X-API-Key`). Env: `INVENTORY_BASE_URL` (e.g. `http://host/api`), `INVENTORY_API_KEY`, optional `INVENTORY_TIMEOUT_MS` (default 5000). Keep the key in `backend/.env` only.
 - If Inventory is unreachable or not configured, `PartsController` answers `200 { available: false, parts: [] }` instead of failing; callers keep working without it.
 - `GET /parts/search?q=&limit=` — admin/manager/engineer only. `GET /parts/stock?ids=1,2` — any authenticated role (max 100 ids).
+- `GET /parts/usage?taskId=` — any authenticated role. Reads Inventory `GET /transactions?reference_number=<taskId>` and returns net usage per part (`issue` minus `return`, see `computePartUsage`). Computed live on every call and never stored, so reading twice cannot double count. CMMS never deducts stock or writes to Inventory.
 
 ## Auth
 

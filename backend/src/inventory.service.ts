@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { computePartUsage, PartUsage } from './parts.util';
 
 export interface InventoryPart {
   partId: number;
@@ -66,6 +67,13 @@ export class InventoryService {
         currentStock: p.current_stock ?? 0,
       })),
     };
+  }
+
+  // Parts issued (minus returned) in Inventory against one PM task id, matched on the transaction reference_number.
+  async getPartUsage(taskId: string): Promise<InventoryResult<PartUsage>> {
+    const body = await this.get('/transactions', { reference_number: taskId, limit: '500' });
+    if (!Array.isArray(body)) return { available: false, parts: [] };
+    return { available: true, parts: computePartUsage(body) };
   }
 
   async getStock(ids: number[]): Promise<InventoryResult<InventoryPartStock>> {

@@ -47,6 +47,15 @@ export interface PartStock {
   locations?: { locationName: string | null; storageDetail: string | null; quantity: number }[];
 }
 
+// What Inventory booked against a PM task, per part. net = issued - returned.
+export interface PartUsage {
+  partId: number;
+  partNumber: string;
+  issued: number;
+  returned: number;
+  net: number;
+}
+
 // `available: false` means Inventory could not be reached; the caller carries on without it.
 export interface InventoryResult<T> {
   available: boolean;

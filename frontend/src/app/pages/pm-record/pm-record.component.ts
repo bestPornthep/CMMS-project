@@ -5,7 +5,7 @@ import { PmStore } from '../../core/services/pm-store.service';
 import { PmTaskService } from '../../core/services/pm-task.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-import { LinkedPart, PartStock, PartsRequiredItem, PMTask } from '../../core/models/pm.model';
+import { LinkedPart, PartStock, PartUsage, PartsRequiredItem, PMTask } from '../../core/models/pm.model';
 import { ApiService } from '../../core/services/api.service';
 import { isLinkedPart } from '../../core/services/parts.util';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -352,6 +352,7 @@ export class PmRecordComponent implements OnInit, OnDestroy {
     this.selectedTask = task;
     this.actualHours = task.actualHours || task.estimatedHours || 0;
     void this.loadPartStock(task);
+    void this.loadPartUsage(task);
   }
 
   // Live stock for the linked parts of the selected task. `unavailable` covers Inventory being down
@@ -382,6 +383,39 @@ export class PmRecordComponent implements OnInit, OnDestroy {
 
   stockOf(item: LinkedPart): PartStock | undefined {
     return this.partStock().get(item.partId);
+  }
+
+  // What Inventory booked against this task (issued minus returned). Display only: CMMS never deducts stock.
+  partUsage = signal<Map<number, PartUsage>>(new Map());
+  // Parts issued for this task that are not in its plan.
+  unplannedUsage = signal<PartUsage[]>([]);
+  partUsageState = signal<'idle' | 'loading' | 'ready' | 'unavailable'>('idle');
+  private partUsageSeq = 0;
+
+  private async loadPartUsage(task: PMTask) {
+    const seq = ++this.partUsageSeq;
+    this.partUsage.set(new Map());
+    this.unplannedUsage.set([]);
+    if (!task.partsRequired?.length) {
+      this.partUsageState.set('idle');
+      return;
+    }
+    this.partUsageState.set('loading');
+    let result: { available: boolean; parts: PartUsage[] };
+    try {
+      result = await this.api.getPartUsage(task.id);
+    } catch {
+      result = { available: false, parts: [] };
+    }
+    if (seq !== this.partUsageSeq) return; // another task was selected meanwhile
+    const planned = new Set(task.partsRequired.filter(isLinkedPart).map(p => p.partId));
+    this.partUsage.set(new Map(result.parts.map(u => [u.partId, u])));
+    this.unplannedUsage.set(result.parts.filter(u => !planned.has(u.partId) && u.issued > 0));
+    this.partUsageState.set(result.available ? 'ready' : 'unavailable');
+  }
+
+  usageOf(item: LinkedPart): PartUsage | undefined {
+    return this.partUsage().get(item.partId);
   }
 
   asLinkedPart(item: PartsRequiredItem): LinkedPart | null {

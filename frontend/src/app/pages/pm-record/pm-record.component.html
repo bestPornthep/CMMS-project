@@ -147,6 +147,10 @@
                       {{ (partStockState() === 'loading' ? 'Checking stock...' : 'Stock unavailable') | tr }}
                     </div>
                   </ng-template>
+                  <div class="part-line-usage" *ngIf="partUsageState() === 'ready'">
+                    <span>{{ 'Used' | tr }}: <strong>{{ usageOf(lp)?.net ?? 0 }}</strong> / {{ lp.quantity }}</span>
+                    <span class="part-hint" *ngIf="usageOf(lp)?.returned">({{ 'Returned' | tr }}: {{ usageOf(lp)?.returned }})</span>
+                  </div>
                 </ng-container>
                 <ng-template #legacyPart>
                   <div class="part-line-head">
@@ -155,6 +159,17 @@
                   </div>
                 </ng-template>
               </div>
+              <div class="part-line" *ngFor="let u of unplannedUsage()">
+                <div class="part-line-head">
+                  <span class="part-line-name"><strong>{{ u.partNumber }}</strong></span>
+                  <span class="part-hint">{{ 'Issued for this task but not in the plan' | tr }}</span>
+                </div>
+                <div class="part-line-usage">
+                  <span>{{ 'Used' | tr }}: <strong>{{ u.net }}</strong></span>
+                  <span class="part-hint" *ngIf="u.returned">({{ 'Returned' | tr }}: {{ u.returned }})</span>
+                </div>
+              </div>
+              <div class="part-line-stock muted" *ngIf="partUsageState() === 'unavailable'">{{ 'Usage unavailable' | tr }}</div>
             </div>
           </div>
 

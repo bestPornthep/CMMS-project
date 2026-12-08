@@ -45,9 +45,11 @@ Let engineers pick real spare parts from the Inventory system (`C:\workspace\EN_
 
 ## Phase 2 decisions (withdrawals for PM tasks)
 - Stock is reduced **once, by Inventory, at issue time**. The Issue transaction carries the CMMS task id in `reference_number`. CMMS never deducts and never writes to Inventory.
-- CMMS **pulls**: it reads transactions filtered by `reference_number` when a task is opened or completed. No webhook.
-- On completion CMMS only confirms/matches (issued → used). Matching is idempotent: each Inventory `transaction_id` is stored on the task once and skipped if seen again.
-- Unused parts are returned through an Inventory Return transaction with the same reference; CMMS shows net quantity (issued − returned).
+- CMMS **pulls**: it reads transactions filtered by `reference_number` when a task is opened (PM Record page). No webhook.
+- CMMS only displays used vs planned (display only, no warning or blocking). Usage is computed live from Inventory on every read and never stored, so no `transaction_id` bookkeeping is needed; `computePartUsage` still skips a repeated `transaction_id`.
+- Inventory `transaction_type` values are lowercase `issue`, `return`, `receive`, `return_out`, `adjustment` (compare case-insensitively). Only `issue` (+) and `return` (−) count; there is no "Adjust" type.
+- Net used per part = sum(issue) − sum(return). Parts issued for a task but not in its plan are listed separately.
+- Parked: a read-only CMMS lookup (e.g. `GET /pm-tasks/lookup/:id` → `{ exists, title }`, new inbound `X-API-Key` guard) so Inventory can validate task ids. Not requested by Inventory yet; build it after Phase 2.
 - Not decided yet: UI for the confirmation step, what to do when issued quantity differs from the plan, reference format validation.
 
 ## Out of scope (phase 1)

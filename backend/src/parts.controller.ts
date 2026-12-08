@@ -6,6 +6,7 @@ import { InventoryService } from './inventory.service';
 const MAX_STOCK_IDS = 100;
 const DEFAULT_SEARCH_LIMIT = 20;
 const MAX_SEARCH_LIMIT = 50;
+const MAX_TASK_ID_LENGTH = 100;
 
 @UseGuards(JwtAuthGuard)
 @Controller('api/v1/parts')
@@ -28,6 +29,14 @@ export class PartsController {
   @Get('stock')
   async stock(@Query('ids') ids: string) {
     return this.inventory.getStock(this.parseIds(ids));
+  }
+
+  // Read-only: CMMS never deducts stock. Inventory reduces it once when the part is issued.
+  @Get('usage')
+  async usage(@Query('taskId') taskId: string) {
+    const id = (taskId ?? '').trim();
+    if (!id || id.length > MAX_TASK_ID_LENGTH) throw new BadRequestException('taskId is required');
+    return this.inventory.getPartUsage(id);
   }
 
   private parseIds(raw: string | undefined): number[] {
