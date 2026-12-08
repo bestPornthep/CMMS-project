@@ -20,7 +20,7 @@ describe('InventoryService', () => {
 
   it('searches with the API key header and maps the response', async () => {
     fetchMock.mockResolvedValue(
-      ok({ parts: [{ part_id: 7, part_number: 'BRG-6204', description: 'Bearing', unit: 'pcs', current_stock: 12 }], total: 1 }),
+      ok({ parts: [{ part_id: 7, part_number: 'BRG-6204', description: 'Bearing\n', unit: 'pcs', current_stock: 12 }], total: 1 }),
     );
     const result = await new InventoryService().searchParts('brg', 20);
     expect(result).toEqual({

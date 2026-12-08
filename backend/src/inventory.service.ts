@@ -60,8 +60,8 @@ export class InventoryService {
       available: true,
       parts: body.parts.map((p: any) => ({
         partId: p.part_id,
-        partNumber: p.part_number,
-        description: p.description ?? '',
+        partNumber: String(p.part_number ?? '').trim(),
+        description: String(p.description ?? '').trim(),
         unit: p.unit ?? null,
         currentStock: p.current_stock ?? 0,
       })),
