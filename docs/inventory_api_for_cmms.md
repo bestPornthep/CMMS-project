@@ -71,3 +71,60 @@ Requested from Inventory:
 2. Each item must include `transaction_id`, `part_id`, `part_number`, `transaction_type` (Issue / Return / Adjust), `quantity`, `reference_number`, `transaction_date`, `employee_name`.
 3. Return rows that reference the same task must also be readable, so CMMS can work out the net quantity (issued minus returned).
 4. Optional but recommended: make the reference easier to get right (for example a prefix check or a "PM task" reference field), because `reference_number` is free text today and a typo breaks the match.
+
+---
+
+## Reply from the Inventory team (2026-12-07)
+
+Deployed to production on 2026-12-07 (key handed over privately).
+
+### Answers to section 5
+1. **Header name:** `X-API-Key` (unchanged).
+2. **Base URL:** production `http://10.144.15.76:8092` (direct, preferred for server-to-server calls); the same API is proxied at `http://10.144.15.76/api/...`, which CMMS uses. Dev: `http://localhost:5003` (`cargo run`) or `http://localhost:5001` (docker-compose).
+3. **`GET /api/parts/stock` is built.** `GET /api/parts/{id}` and `/api/parts/{id}/locations` stay closed to the key.
+4. **Show `current_stock`.** It is the stock on hand (sum of Local location rows, or the value on the part when it has no location rows). SAP stock is never included.
+
+### Behaviour as built
+- Wrong, empty or unconfigured key → `401`. With a valid key only `GET` on `/api/health`, `/api/parts` and `/api/parts/stock` is allowed; everything else → `403`.
+- `GET /api/parts` returns `{ "parts": [...], "total": n }`. `search` matches `part_number`, `description`, `category` (case-insensitive). `limit` default 100, max 500. Inactive parts are excluded.
+- `GET /api/parts/stock?ids=`: one item per unique id in request order; unknown or inactive id → `{ "part_id", "found": false }`; missing ids, a non-integer id or more than 100 ids → `400`.
+- **Locations fallback:** when a part has no Local `PartLocations` rows (all 27 in-stock parts on 2026-12-07), `locations` holds one entry built from the part's own `location` / `storage_detail` with `quantity = current_stock`. `location_name` and `storage_detail` can be `null`.
+
+---
+
+## Reply from the Inventory team (2026-12-08), Phase 2
+
+Live in production since 2026-12-08 at `http://10.144.15.76/api/transactions`. No transaction with a reference exists yet.
+
+### `GET /api/transactions` as built
+Call: `GET /api/transactions?reference_number=PM-THC-P1-01-1m-01` with header `X-API-Key`.
+
+| Query parameter | Rule |
+|---|---|
+| `reference_number` | **Required with the key** (missing or blank → `400`). Exact match, ignores case and leading/trailing spaces. |
+| `transaction_type` | Optional, case-insensitive; unknown value → `400`. |
+| `part_id` | Optional integer. |
+| `limit` | Optional. Default 100, max 500. Newest first. |
+
+- Only the exact path `/api/transactions` is open to the key. `/api/transactions/{id}`, `/api/transactions/stats/summary` and any write → `403`.
+- Response: a bare JSON array, `[]` when nothing matches. Items carry `transaction_id`, `part_id`, `part_number`, `transaction_type`, `quantity`, `reference_number`, `transaction_date`, `employee_name` plus extra fields to ignore.
+- `transaction_date` is Asia/Bangkok (+07:00) local time **without** an offset, e.g. `"2026-12-08T09:15:30.123"`.
+- `employee_name` falls back to the employee record and can be `null` only if neither exists.
+
+### `transaction_type` values
+There is no "Adjust" type. Compare case-insensitively (a few old rows are capitalised).
+
+| Value | Meaning | For CMMS |
+|---|---|---|
+| `issue` | Part taken out of stock | Counts as used (+) |
+| `return` | Part brought back to stock | Subtract (−) |
+| `receive` | Goods received | Ignore |
+| `return_out` | Returned to the supplier | Ignore |
+| `adjustment` | Stock-count correction | Ignore |
+
+**Net used per task and part = sum(`issue` quantity) − sum(`return` quantity).** Quantities are always positive. One query per task returns both kinds.
+
+### Getting the reference right
+- Matching ignores case and surrounding spaces; new references are stored trimmed.
+- The Scanner field "Work Order / PM Task ID (Optional)" is now saved as `reference_number`, and the issue forms show the hint "For a CMMS PM task, enter the exact task ID".
+- Not done: a `PM-` prefix check (the field also holds free-text references such as PO numbers) and a dedicated PM-task field validated against CMMS. The latter needs a read-only CMMS lookup (for example `GET /api/pm-tasks/{id}` → exists / title); it is on the Inventory backlog.
