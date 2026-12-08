@@ -1,4 +1,4 @@
-﻿<div class="pm-record-page overflow-y-auto overflow-x-hidden h-full">
+<div class="pm-record-page overflow-y-auto overflow-x-hidden h-full">
   <div class="page-header" data-enter>
     <div>
       <h1 class="page-title">{{ 'Record PM' | tr }}</h1>
@@ -106,6 +106,43 @@
                   {{ note.text }}
                 </div>
               </ng-container>
+            </div>
+          </div>
+
+          <!-- Parts -->
+          <div *ngIf="selectedTask.partsRequired?.length">
+            <div
+              style="font-size:12px;font-weight:700;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:12px;">
+              {{ 'Parts Required' | tr }}</div>
+            <div class="parts-list">
+              <div class="part-line" *ngFor="let p of selectedTask.partsRequired">
+                <ng-container *ngIf="asLinkedPart(p) as lp; else legacyPart">
+                  <div class="part-line-head">
+                    <span class="part-line-name"><strong>{{ lp.partNumber }}</strong> — {{ lp.description }}</span>
+                    <span class="part-line-qty">×{{ lp.quantity }}</span>
+                  </div>
+                  <div class="part-line-stock" *ngIf="stockOf(lp) as s; else noStock">
+                    <ng-container *ngIf="s.found; else notFound">
+                      <span>{{ 'In stock' | tr }}: <strong>{{ s.currentStock }}</strong> {{ s.unit }}</span>
+                      <span class="part-loc" *ngFor="let l of s.locations">
+                        {{ l.locationName || '—' }}<ng-container *ngIf="l.storageDetail"> / {{ l.storageDetail }}</ng-container>: {{ l.quantity }}
+                      </span>
+                    </ng-container>
+                    <ng-template #notFound>{{ 'Part not found in Inventory.' | tr }}</ng-template>
+                  </div>
+                  <ng-template #noStock>
+                    <div class="part-line-stock muted">
+                      {{ (partStockState() === 'loading' ? 'Checking stock...' : 'Stock unavailable') | tr }}
+                    </div>
+                  </ng-template>
+                </ng-container>
+                <ng-template #legacyPart>
+                  <div class="part-line-head">
+                    <span class="part-line-name">{{ p }}</span>
+                    <span class="part-hint">{{ 'Not linked to Inventory' | tr }}</span>
+                  </div>
+                </ng-template>
+              </div>
             </div>
           </div>
 

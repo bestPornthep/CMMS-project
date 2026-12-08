@@ -447,6 +447,20 @@
     margin: 0;
   }
 
+  /* Required parts with live stock */
+  .parts-list { display: flex; flex-direction: column; gap: 8px; }
+  .part-line {
+    display: flex; flex-direction: column; gap: 4px; padding: 10px 12px;
+    background: var(--bg-card-alt); border: 1px solid var(--border-soft); border-radius: var(--radius-md);
+    font-size: 13px; color: var(--text-primary);
+  }
+  .part-line-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .part-line-name { min-width: 0; overflow-wrap: anywhere; }
+  .part-line-qty { font-weight: 700; white-space: nowrap; }
+  .part-line-stock { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-secondary); }
+  .part-line-stock.muted, .part-hint { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+  .part-loc { color: var(--text-muted); }
+
   /* Responsive */
   @media(max-width:1023px) {
     .canvas {

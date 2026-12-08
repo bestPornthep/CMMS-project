@@ -5,7 +5,9 @@ import { PmStore } from '../../core/services/pm-store.service';
 import { PmTaskService } from '../../core/services/pm-task.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-import { PMTask } from '../../core/models/pm.model';
+import { LinkedPart, PartStock, PartsRequiredItem, PMTask } from '../../core/models/pm.model';
+import { ApiService } from '../../core/services/api.service';
+import { isLinkedPart } from '../../core/services/parts.util';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
@@ -26,6 +28,7 @@ export class PmRecordComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
+  private api = inject(ApiService);
 
   @ViewChild('cameraVideo') cameraVideo?: ElementRef<HTMLVideoElement>;
   @ViewChild('nativePhotoInput') nativePhotoInput?: ElementRef<HTMLInputElement>;
@@ -348,6 +351,41 @@ export class PmRecordComponent implements OnInit, OnDestroy {
   selectTask(task: PMTask) {
     this.selectedTask = task;
     this.actualHours = task.actualHours || task.estimatedHours || 0;
+    void this.loadPartStock(task);
+  }
+
+  // Live stock for the linked parts of the selected task. `unavailable` covers Inventory being down
+  // for any reason; the rest of the record form keeps working.
+  partStock = signal<Map<number, PartStock>>(new Map());
+  partStockState = signal<'idle' | 'loading' | 'ready' | 'unavailable'>('idle');
+  private partStockSeq = 0;
+
+  private async loadPartStock(task: PMTask) {
+    const seq = ++this.partStockSeq;
+    const ids = (task.partsRequired ?? []).filter(isLinkedPart).map(p => p.partId);
+    this.partStock.set(new Map());
+    if (ids.length === 0) {
+      this.partStockState.set('idle');
+      return;
+    }
+    this.partStockState.set('loading');
+    let result: { available: boolean; parts: PartStock[] };
+    try {
+      result = await this.api.getPartsStock([...new Set(ids)]);
+    } catch {
+      result = { available: false, parts: [] };
+    }
+    if (seq !== this.partStockSeq) return; // another task was selected meanwhile
+    this.partStock.set(new Map(result.parts.map(s => [s.partId, s])));
+    this.partStockState.set(result.available ? 'ready' : 'unavailable');
+  }
+
+  stockOf(item: LinkedPart): PartStock | undefined {
+    return this.partStock().get(item.partId);
+  }
+
+  asLinkedPart(item: PartsRequiredItem): LinkedPart | null {
+    return isLinkedPart(item) ? item : null;
   }
 
   // In the single-column layout the detail card sits below the list, so bring it into view
