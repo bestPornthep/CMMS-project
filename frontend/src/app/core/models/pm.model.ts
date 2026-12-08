@@ -20,6 +20,39 @@ export interface Asset {
 export type PMTaskStatus = 'Pending' | 'In Progress' | 'Pending Approval' | 'Done' | 'Overdue' | 'Cancelled';
 export type PMTaskFrequency = string; // 'Daily' | 'Weekly' | 'Monthly' | 'Quarterly' | 'Yearly' | custom
 
+// A spare part picked from the Inventory system. Stock and locations are never stored; they are fetched live.
+export interface LinkedPart {
+  partId: number;
+  partNumber: string;
+  description: string;
+  quantity: number;
+}
+
+// Older plans hold free-text names; new ones hold linked parts.
+export type PartsRequiredItem = string | LinkedPart;
+
+export interface PartSearchResult {
+  partId: number;
+  partNumber: string;
+  description: string;
+  unit: string | null;
+  currentStock: number;
+}
+
+export interface PartStock {
+  partId: number;
+  found: boolean;
+  currentStock?: number;
+  unit?: string | null;
+  locations?: { locationName: string | null; storageDetail: string | null; quantity: number }[];
+}
+
+// `available: false` means Inventory could not be reached; the caller carries on without it.
+export interface InventoryResult<T> {
+  available: boolean;
+  parts: T[];
+}
+
 export interface Template {
   id?: string;
   name: string;
@@ -40,7 +73,7 @@ export interface PMSchedule {
   startDate?: Date; // exact due date of the first occurrence; later ones are startDate + N×frequency
   estimatedHours: number;
   checklist?: { text: string; requiresPhoto?: boolean; requiresValue?: boolean }[];
-  partsRequired?: string[];
+  partsRequired?: PartsRequiredItem[];
   assignedTo?: string;
   createdBy?: string;
   createdAt?: Date;
@@ -63,7 +96,7 @@ export interface PMTask {
   productId?: string;
   department?: string;
   checklist?: { text: string; done: boolean; requiresPhoto?: boolean; photoUrl?: string; requiresValue?: boolean; value?: string }[];
-  partsRequired?: string[];
+  partsRequired?: PartsRequiredItem[];
 
   // Execution details
   assignedTo?: string;
@@ -162,7 +195,7 @@ export interface PmTypeSummary {
   firstDue?: Date;       // first due date (draft / waiting add) or next open due date (live)
   estimatedHours?: number;
   description?: string;
-  parts: string[];
+  parts: PartsRequiredItem[];
   checklist: { text: string; requiresPhoto?: boolean; requiresValue?: boolean }[];
 }
 
@@ -184,7 +217,7 @@ export interface NewPmTypeDetail {
   title: string;
   description?: string;
   estimatedHours?: number;
-  partsRequired?: string[];
+  partsRequired?: PartsRequiredItem[];
   checklist?: { text: string; requiresPhoto?: boolean; requiresValue?: boolean }[];
   startDate?: Date;     // first due date; approval creates the real PM from this
   isRecurring?: boolean; // false = one-off task, otherwise a recurring schedule

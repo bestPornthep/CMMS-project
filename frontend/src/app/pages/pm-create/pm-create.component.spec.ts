@@ -14,7 +14,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ApiService } from '../../core/services/api.service';
 import { createMasterPlanApiFake } from '../../core/services/master-plan-api.fake';
 import { ToastService } from '../../core/services/toast.service';
-import { Asset, NewPmTypeDetail, PMTask, User } from '../../core/models/pm.model';
+import { Asset, InventoryResult, NewPmTypeDetail, PartSearchResult, PMTask, User } from '../../core/models/pm.model';
 
 describe('PmCreateComponent - Checklist', () => {
   let component: PmCreateComponent;
@@ -90,7 +90,8 @@ describe('PmCreateComponent - Checklist', () => {
     });
   });
 
-  it('should add a custom part', () => {
+  it('should add a custom part when Inventory is unavailable', () => {
+    component.inventoryAvailable.set(false);
     component.selectedPart = 'Custom Bolt 5mm';
     component.addPart();
 
@@ -99,12 +100,14 @@ describe('PmCreateComponent - Checklist', () => {
   });
 
   it('should not add empty parts', () => {
+    component.inventoryAvailable.set(false);
     component.selectedPart = '';
     component.addPart();
     expect(component.parts().length).toBe(0);
   });
 
   it('should not add duplicate parts', () => {
+    component.inventoryAvailable.set(false);
     component.selectedPart = 'Bearing Assembly 6205';
     component.addPart();
     component.selectedPart = 'Bearing Assembly 6205';
@@ -212,6 +215,8 @@ const DETAILS = {
 
 const DRAFT_SAVED_TOAST = 'PM type saved as a draft. Send the machine to the Master Plan when it is ready.';
 
+const BEARING: PartSearchResult = { partId: 7, partNumber: 'BRG-6205', description: 'Bearing 6205', unit: 'pcs', currentStock: 12 };
+
 async function render(options: { user?: User; url?: string } = {}) {
   const currentUser = options.user ?? manager;
   const backend = { assets: BACKEND_ASSETS.map(a => ({ ...a })), tasks: BACKEND_TASKS.map(t => ({ ...t })) };
@@ -223,6 +228,7 @@ async function render(options: { user?: User; url?: string } = {}) {
     createProduct: vi.fn(async () => undefined),
     createTask: vi.fn(async (t: PMTask) => t),
     createSchedule: vi.fn(async () => undefined),
+    searchParts: vi.fn(async (): Promise<InventoryResult<PartSearchResult>> => ({ available: true, parts: [BEARING] })),
     ...createMasterPlanApiFake(backend, () => currentUser.employeeId),
   };
   const auth = {
@@ -447,6 +453,106 @@ describe('PmCreateComponent — draft PM types and machine link', () => {
       expect(pending[0].proposedState.addPmTypes).toEqual(['Monthly']);
       expect(pm.draftPmTypesFor('A')).toEqual([]);
       expect(locationOf(router).path).toBe('/dashboard');
+    });
+  });
+
+  describe('spare parts from Inventory', () => {
+    // Fake timers go on after render(): the harness itself waits on real timers.
+    afterEach(() => vi.useRealTimers());
+
+    const search = async (component: PmCreateComponent, text: string) => {
+      vi.useFakeTimers();
+      component.selectedPart = text;
+      component.onPartQueryChange();
+      await vi.advanceTimersByTimeAsync(400);
+    };
+
+    it('searches Inventory after a pause and lists the matches', async () => {
+      const { component, api } = await render({ user: engineer });
+
+      await search(component, 'bear');
+
+      expect(api.searchParts).toHaveBeenCalledTimes(1);
+      expect(api.searchParts).toHaveBeenCalledWith('bear');
+      expect(component.partResults()).toEqual([BEARING]);
+    });
+
+    it('links a picked part with quantity 1 and sends it with the PM', async () => {
+      const { component, pm, settle } = await render({ user: manager, url: '/create?machine=A' });
+      fillDetails(component);
+      component.parts.set([]);
+
+      await search(component, 'bear');
+      vi.useRealTimers();
+      component.addLinkedPart(BEARING);
+      component.setPartQuantity(0, '3');
+      await component.submitForm();
+      await settle();
+
+      const detail = pm.pendingMasterPlanChanges().find(c => c.assetId === 'A')!.proposedState.newPmTypeDetails!['Monthly'];
+      expect(detail.partsRequired).toEqual([{ partId: 7, partNumber: 'BRG-6205', description: 'Bearing 6205', quantity: 3 }]);
+    });
+
+    it('does not link the same part twice and keeps quantity at least 1', async () => {
+      const { component } = await render({ user: engineer });
+
+      component.addLinkedPart(BEARING);
+      component.addLinkedPart(BEARING);
+      component.setPartQuantity(0, '0');
+
+      expect(component.parts()).toHaveLength(1);
+      expect((component.parts()[0] as { quantity: number }).quantity).toBe(1);
+    });
+
+    it('allows free text only after Inventory fails to answer', async () => {
+      const { component, api } = await render({ user: engineer });
+      api.searchParts.mockResolvedValueOnce({ available: false, parts: [] });
+
+      component.selectedPart = 'Loose bolt';
+      component.addPart();
+      expect(component.parts()).toEqual([]);
+
+      await search(component, 'bolt');
+      component.selectedPart = 'Loose bolt';
+      component.addPart();
+
+      expect(component.inventoryAvailable()).toBe(false);
+      expect(component.parts()).toEqual(['Loose bolt']);
+    });
+
+    it('treats a failed request like an unavailable Inventory', async () => {
+      const { component, api } = await render({ user: engineer });
+      api.searchParts.mockRejectedValueOnce(new Error('network'));
+
+      await search(component, 'bolt');
+
+      expect(component.inventoryAvailable()).toBe(false);
+      expect(component.partResults()).toEqual([]);
+    });
+
+    it('never searches for a user who may not, and lets them type part names', async () => {
+      const technician = user({ employeeId: 'TECH-1', baseRole: 'technician', roleLabel: 'Technician' });
+      const { component, api } = await render({ user: technician });
+
+      await search(component, 'bear');
+      component.addPart();
+
+      expect(api.searchParts).not.toHaveBeenCalled();
+      expect(component.parts()).toEqual(['bear']);
+    });
+
+    it('ignores an older answer that arrives after a newer search', async () => {
+      const { component, api } = await render({ user: engineer });
+      let release!: (r: InventoryResult<PartSearchResult>) => void;
+      api.searchParts.mockImplementationOnce(() => new Promise(res => { release = res; }));
+
+      await search(component, 'old');
+      component.selectedPart = '';
+      component.onPartQueryChange();
+      release({ available: true, parts: [BEARING] });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(component.partResults()).toEqual([]);
     });
   });
 

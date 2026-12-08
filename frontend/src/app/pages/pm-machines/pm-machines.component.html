@@ -280,7 +280,7 @@
               <tr *ngIf="t.firstDue"><td>{{ 'First / next due' | tr }}</td><td>{{ t.firstDue | date:'mediumDate' }}</td></tr>
               <tr *ngIf="t.estimatedHours !== undefined"><td>{{ 'Est. Hours' | tr }}</td><td>{{ t.estimatedHours }}</td></tr>
               <tr *ngIf="t.description"><td>{{ 'Description' | tr }}</td><td>{{ t.description }}</td></tr>
-              <tr *ngIf="t.parts.length"><td>{{ 'Parts' | tr }}</td><td>{{ t.parts.join(', ') }}</td></tr>
+              <tr *ngIf="t.parts.length"><td>{{ 'Parts' | tr }}</td><td>{{ describeParts(t.parts) }}</td></tr>
             </table>
             <ng-container *ngIf="t.checklist.length">
               <button type="button" class="checklist-toggle" [attr.aria-expanded]="isChecklistOpen(t)" (click)="toggleChecklist(t)">

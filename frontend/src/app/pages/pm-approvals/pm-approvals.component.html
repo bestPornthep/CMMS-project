@@ -171,7 +171,7 @@
               <tr *ngIf="detail.startDate"><td>{{ 'First due' | tr }}</td><td class="to">{{ detail.startDate | date:'mediumDate' }}</td></tr>
               <tr *ngIf="detail.description"><td>{{ 'Description' | tr }}</td><td class="to">{{ detail.description }}</td></tr>
               <tr *ngIf="detail.estimatedHours !== undefined"><td>{{ 'Est. Hours' | tr }}</td><td class="to">{{ detail.estimatedHours }}</td></tr>
-              <tr *ngIf="detail.partsRequired?.length"><td>{{ 'Parts' | tr }}</td><td class="to">{{ detail.partsRequired?.join(', ') }}</td></tr>
+              <tr *ngIf="detail.partsRequired?.length"><td>{{ 'Parts' | tr }}</td><td class="to">{{ describeParts(detail.partsRequired) }}</td></tr>
             </table>
             <table class="diff-table pm-checklist-table" *ngIf="detail.checklist?.length">
               <tr><td colspan="2" class="pm-checklist-heading">{{ 'Checklist' | tr }} ({{ detail.checklist?.length }} {{ 'items' | tr }})</td></tr>
@@ -200,7 +200,7 @@
               <tr><td>{{ 'Title' | tr }}</td><td class="removed-value">{{ pm.title }}</td></tr>
               <tr><td>{{ 'Frequency' | tr }}</td><td class="removed-value">{{ pm.frequency }}</td></tr>
               <tr><td>{{ 'Est. Hours' | tr }}</td><td class="removed-value">{{ pm.estimatedHours }}</td></tr>
-              <tr *ngIf="pm.partsRequired?.length"><td>{{ 'Parts' | tr }}</td><td class="removed-value">{{ pm.partsRequired?.join(', ') }}</td></tr>
+              <tr *ngIf="pm.partsRequired?.length"><td>{{ 'Parts' | tr }}</td><td class="removed-value">{{ describeParts(pm.partsRequired) }}</td></tr>
             </table>
             <table class="diff-table pm-checklist-table" *ngIf="pm.checklist?.length">
               <tr><td colspan="2" class="pm-checklist-heading">{{ 'Checklist' | tr }} ({{ pm.checklist?.length }} {{ 'items' | tr }})</td></tr>

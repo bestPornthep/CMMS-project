@@ -247,41 +247,42 @@
       <div class="card" data-enter>
         <div class="card-header"><div class="card-title">{{ 'Parts Required' | tr }}</div></div>
         <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
-          <div style="display:flex;gap:8px;">
-              <div class="c-dropdown form-dropdown" [class.open]="openDropdown === 'part'" (click)="toggleCustomDropdown('part', $event)" style="flex:1;">
-                <div class="c-dropdown-trigger">
-                  <input type="text" style="border:none; width:100%; box-shadow:none; background:transparent; outline:none; font-family:inherit; font-size:inherit; color:var(--color-text-primary); padding:0;" [(ngModel)]="selectedPart" name="selectedPart" [placeholder]="'Select or type part and press Enter...' | tr" (keyup.enter)="addPart()" (click)="openDropdown = 'part'; $event.stopPropagation()" />
-                  <span class="material-symbols-outlined">expand_more</span>
+          <div class="c-dropdown form-dropdown" [class.open]="openDropdown === 'part' && canSearchParts && inventoryAvailable() !== false && !!selectedPart.trim()" style="width:100%;">
+            <div class="c-dropdown-trigger" style="cursor:text;">
+              <input type="text" class="part-input" [(ngModel)]="selectedPart" name="selectedPart"
+                [placeholder]="(canAddFreeTextPart ? 'Type part name and press Enter...' : 'Search Inventory by part number or description...') | tr"
+                (input)="onPartQueryChange(); openDropdown = 'part'" (keyup.enter)="addPart()" (click)="openDropdown = 'part'; $event.stopPropagation()" />
+              <span class="material-symbols-outlined">search</span>
+            </div>
+            <div class="c-dropdown-menu part-results">
+              <div class="part-empty" *ngIf="partsSearching()">{{ 'Searching...' | tr }}</div>
+              <ng-container *ngIf="!partsSearching()">
+                <div class="part-empty" *ngIf="partResults().length === 0">{{ 'No matching parts.' | tr }}</div>
+                <div class="c-dropdown-item part-result" *ngFor="let r of partResults()" [class.linked]="isPartLinked(r.partId)" (click)="addLinkedPart(r, $event)">
+                  <span class="part-result-main"><strong>{{ r.partNumber }}</strong> — {{ r.description }}</span>
+                  <span class="part-hint">{{ 'Stock' | tr }}: {{ r.currentStock }} {{ r.unit }}</span>
                 </div>
-                <div class="c-dropdown-menu" style="padding: 0; overflow: hidden;">
-                  <div class="ms-item" (click)="toggleAllParts($event)" style="border-bottom: 1px solid var(--color-border-soft); padding: 12px 16px;">
-                    <div style="display:flex; align-items:center; gap: 12px;">
-                      <div class="ms-checkbox" [class.checked]="parts().length === availableParts.length && availableParts.length > 0">
-                         <span class="material-symbols-outlined" *ngIf="parts().length === availableParts.length && availableParts.length > 0" style="font-size: 14px; font-weight: bold; color: white;">check</span>
-                      </div>
-                      <span style="font-weight: 600; font-size: 13.5px; color: var(--color-text-primary);">{{ 'Select All' | tr }}</span>
-                    </div>
-                  </div>
-                <div style="padding: 6px 0; max-height: 200px; overflow-y: auto;">
-                  <div class="ms-item" *ngFor="let p of getFilteredParts()" (click)="togglePart(p, $event)" style="padding: 8px 16px;">
-                    <div style="display:flex; align-items:center; gap: 12px;">
-                      <div class="ms-checkbox" [class.checked]="parts().includes(p)">
-                         <span class="material-symbols-outlined" *ngIf="parts().includes(p)" style="font-size: 14px; font-weight: bold; color: white;">check</span>
-                      </div>
-                      <span style="font-size: 13px; color: var(--color-text-secondary);">{{ p }}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              </ng-container>
             </div>
           </div>
-          <div class="tag-list">
-            <span class="part-tag" *ngFor="let p of parts(); let i = index">
-              <span>{{ p }}</span> 
-              <button (click)="removePart(i)">
-                <span class="material-symbols-outlined" style="font-size: 14px; font-weight: bold;">close</span>
+          <div class="part-notice" *ngIf="canAddFreeTextPart && canSearchParts">
+            <span class="material-symbols-outlined">cloud_off</span>{{ 'Inventory is unavailable. You can type part names instead.' | tr }}
+          </div>
+          <div class="part-list">
+            <div class="part-row" *ngFor="let p of parts(); let i = index">
+              <ng-container *ngIf="asLinkedPart(p) as lp; else freeText">
+                <span class="part-row-main"><strong>{{ lp.partNumber }}</strong> — {{ lp.description }}</span>
+                <label class="part-qty">{{ 'Qty' | tr }}
+                  <input type="number" min="1" step="1" [ngModel]="lp.quantity" (ngModelChange)="setPartQuantity(i, $event)" [name]="'partQty' + i" />
+                </label>
+              </ng-container>
+              <ng-template #freeText>
+                <span class="part-row-main">{{ p }} <span class="part-hint">({{ 'Not linked to Inventory' | tr }})</span></span>
+              </ng-template>
+              <button type="button" class="part-remove" (click)="removePart(i)" [attr.aria-label]="'Remove' | tr">
+                <span class="material-symbols-outlined">close</span>
               </button>
-            </span>
+            </div>
           </div>
         </div>
       </div>

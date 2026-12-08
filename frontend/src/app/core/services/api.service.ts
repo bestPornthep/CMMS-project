@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
   Asset, AuditLog, DraftPmType, MasterPlanVersionSnapshot, NewPmTypeDetail, NewUserPayload, PendingMasterPlanChange,
-  PMTask, ProposedMasterPlanState, Product, Template, User
+  InventoryResult, PartSearchResult, PartStock, PMTask, ProposedMasterPlanState, Product, Template, User
 } from '../models/pm.model';
 import { environment } from '../../../environments/environment';
 
@@ -107,6 +107,16 @@ export class ApiService {
       url += `?department=${department}`;
     }
     return firstValueFrom(this.http.get<AuditLog[]>(url));
+  }
+
+  // ── Spare parts (relayed from Inventory by the backend) ─────────────────
+  searchParts(q: string, limit = 20): Promise<InventoryResult<PartSearchResult>> {
+    const params = new URLSearchParams({ q, limit: String(limit) });
+    return firstValueFrom(this.http.get<InventoryResult<PartSearchResult>>(`${this.baseUrl}/parts/search?${params}`));
+  }
+
+  getPartsStock(ids: number[]): Promise<InventoryResult<PartStock>> {
+    return firstValueFrom(this.http.get<InventoryResult<PartStock>>(`${this.baseUrl}/parts/stock?ids=${ids.join(',')}`));
   }
 
   logout(): Promise<void> {

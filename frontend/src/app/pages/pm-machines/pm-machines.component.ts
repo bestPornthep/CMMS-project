@@ -8,6 +8,7 @@ import { MasterPlanService } from '../../core/services/master-plan.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Asset, PendingMasterPlanChange, PmTypeSummary } from '../../core/models/pm.model';
+import { describeParts } from '../../core/services/parts.util';
 import { isAssetInMasterPlan } from '../../core/services/pm-plan.util';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
@@ -221,6 +222,7 @@ export class PmMachinesComponent {
     return machine ? this.masterPlan.lastRejectionFor(machine.id) ?? null : null;
   });
 
+  readonly describeParts = describeParts;
   readonly lockMessage = 'This machine is waiting for approval. Withdraw the request to change it.';
 
   // A machine waiting for approval is locked: the service refuses changes and the page disables them.

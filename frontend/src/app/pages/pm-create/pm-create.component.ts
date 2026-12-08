@@ -7,7 +7,8 @@ import { TemplateService } from '../../core/services/template.service';
 import { MasterPlanService } from '../../core/services/master-plan.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-import { NewPmTypeDetail, PMTaskFrequency, Template } from '../../core/models/pm.model';
+import { ApiService } from '../../core/services/api.service';
+import { LinkedPart, NewPmTypeDetail, PartSearchResult, PartsRequiredItem, PMTaskFrequency, Template } from '../../core/models/pm.model';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
 @Component({
@@ -25,6 +26,7 @@ export class PmCreateComponent {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private toast = inject(ToastService);
+  private api = inject(ApiService);
 
   // Form Model
   pmType: PMTaskFrequency = 'Monthly';
@@ -101,8 +103,17 @@ export class PmCreateComponent {
   ]);
   newChecklistItem = '';
 
-  parts = signal<string[]>([]);
+  parts = signal<PartsRequiredItem[]>([]);
   selectedPart = '';
+
+  // Inventory search. `inventoryAvailable` stays null until the first search answers; once it is
+  // false, free-text entry is allowed so a PM can still be created while Inventory is down.
+  partResults = signal<PartSearchResult[]>([]);
+  partsSearching = signal(false);
+  inventoryAvailable = signal<boolean | null>(null);
+  private partSearchTimer: ReturnType<typeof setTimeout> | undefined;
+  private partSearchSeq = 0;
+  private static readonly PART_SEARCH_DEBOUNCE_MS = 300;
 
   // Modals
   showSaveTemplateModal = false;
@@ -188,29 +199,9 @@ export class PmCreateComponent {
     return this.masterPlan.hasPmType(this.assetId, this.getEffectiveFrequency());
   }
 
-  togglePart(part: string, event: Event) {
-    event.stopPropagation();
-    const current = this.parts();
-    if (current.includes(part)) {
-      this.parts.update(p => p.filter(x => x !== part));
-    } else {
-      this.parts.update(p => [...p, part]);
-    }
-  }
-
-  toggleAllParts(event: Event) {
-    event.stopPropagation();
-    if (this.parts().length === this.availableParts.length) {
-      this.parts.set([]);
-    } else {
-      this.parts.set([...this.availableParts]);
-    }
-  }
-
   // Options
   products = computed(() => this.authService.getAccessibleProducts('pm.create.submit'));
   departments = ['Facility', 'Mechanic', 'Manufacturing', 'Maintenance', 'Test'];
-  availableParts = ['Bearing Assembly 6205', 'Filter Element HF-04', 'Seal Kit SK-22', 'Lubricant SAE-30 (1L)', 'Drive Belt B-440', 'O-Ring Set OR-12'];
 
   availableAssets() {
     const accessibleProducts = this.products().map(p => p.toLowerCase());
@@ -242,11 +233,6 @@ export class PmCreateComponent {
       const nameMatch = a.name ? a.name.toLowerCase().includes(val) : false;
       return idMatch || nameMatch;
     });
-  }
-
-  getFilteredParts() {
-    const val = (this.selectedPart || '').toLowerCase();
-    return this.availableParts.filter(p => p.toLowerCase().includes(val));
   }
 
   // Checklist Methods
@@ -286,15 +272,87 @@ export class PmCreateComponent {
   }
 
   // Parts Methods
-  addPart() {
-    if (this.selectedPart && !this.parts().includes(this.selectedPart)) {
-      this.parts.update(p => [...p, this.selectedPart]);
-      this.selectedPart = '';
+  // Only admin, manager and engineer may search Inventory (the backend answers 403 to anyone else).
+  get canSearchParts(): boolean {
+    const role = this.currentUser?.baseRole;
+    return role === 'admin' || role === 'manager' || role === 'engineer';
+  }
+
+  // Free text is the fallback: allowed when the user cannot search or Inventory did not answer.
+  get canAddFreeTextPart(): boolean {
+    return !this.canSearchParts || this.inventoryAvailable() === false;
+  }
+
+  onPartQueryChange() {
+    clearTimeout(this.partSearchTimer);
+    if (!this.canSearchParts) return;
+    const q = this.selectedPart.trim();
+    const seq = ++this.partSearchSeq;
+    if (!q) {
+      this.partResults.set([]);
+      this.partsSearching.set(false);
+      return;
     }
+    this.partsSearching.set(true);
+    this.partSearchTimer = setTimeout(() => void this.runPartSearch(q, seq), PmCreateComponent.PART_SEARCH_DEBOUNCE_MS);
+  }
+
+  private async runPartSearch(q: string, seq: number) {
+    let result: { available: boolean; parts: PartSearchResult[] };
+    try {
+      result = await this.api.searchParts(q);
+    } catch {
+      result = { available: false, parts: [] };
+    }
+    if (seq !== this.partSearchSeq) return; // a newer query superseded this one
+    this.inventoryAvailable.set(result.available);
+    this.partResults.set(result.available ? result.parts : []);
+    this.partsSearching.set(false);
+  }
+
+  isPartLinked(partId: number): boolean {
+    return this.parts().some(p => typeof p !== 'string' && p.partId === partId);
+  }
+
+  addLinkedPart(result: PartSearchResult, event?: Event) {
+    event?.stopPropagation();
+    if (this.isPartLinked(result.partId)) return;
+    const part: LinkedPart = {
+      partId: result.partId,
+      partNumber: result.partNumber,
+      description: result.description,
+      quantity: 1
+    };
+    this.parts.update(p => [...p, part]);
+    this.resetPartSearch();
+  }
+
+  addPart() {
+    const text = this.selectedPart.trim();
+    if (!text || !this.canAddFreeTextPart || this.parts().includes(text)) return;
+    this.parts.update(p => [...p, text]);
+    this.resetPartSearch();
+  }
+
+  private resetPartSearch() {
+    clearTimeout(this.partSearchTimer);
+    this.partSearchSeq++;
+    this.selectedPart = '';
+    this.partResults.set([]);
+    this.partsSearching.set(false);
+  }
+
+  setPartQuantity(index: number, value: unknown) {
+    const quantity = Math.max(1, Math.floor(Number(value)) || 1);
+    this.parts.update(list => list.map((p, i) => i === index && typeof p !== 'string' ? { ...p, quantity } : p));
   }
 
   removePart(index: number) {
     this.parts.update(p => p.filter((_, i) => i !== index));
+  }
+
+  asLinkedPart(p: PartsRequiredItem): LinkedPart | null {
+    return typeof p === 'string' ? null : p;
   }
 
   // Template Methods
