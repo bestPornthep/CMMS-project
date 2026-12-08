@@ -1,0 +1,9 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cmms-frontend
+    ports:
+      - "3001:80"
+    restart: always
