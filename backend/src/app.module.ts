@@ -33,6 +33,8 @@ import { PmTaskLookupController } from './pm-task-lookup.controller';
     CycleCountersController,
     NotificationsController,
     AssetsController,
+    // Must come before PmTasksController: its GET ':id' would otherwise catch /pm-tasks/search.
+    PmTaskLookupController,
     PmTasksController,
     TemplatesController,
     DelegationsController,
@@ -40,7 +42,6 @@ import { PmTaskLookupController } from './pm-task-lookup.controller';
     PmMasterplanController,
     DraftPmTypesController,
     PartsController,
-    PmTaskLookupController,
   ],
   providers: [AppService, CmmsService, SchedulerService, MasterplanService, InventoryService, CycleCountersService, MailService],
 })

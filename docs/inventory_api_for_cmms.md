@@ -136,7 +136,7 @@ Read-only check so Inventory can validate a task id before saving it as `referen
 
 | Case | Response |
 |---|---|
-| Task exists | `200 { "exists": true, "taskId": "PM-THC-P1-01-1m-01", "title": "Monthly check" }` |
+| Task exists | `200 { "exists": true, "taskId": "PM-THC-P1-01-1m-01", "title": "Monthly check", "status": "Pending" }` |
 | Unknown id (typo) | `200 { "exists": false }` |
 | Blank or longer than 100 characters | `200 { "exists": false }` |
 | Missing, empty or wrong key, or key not configured in CMMS | `401` |
@@ -145,4 +145,20 @@ Read-only check so Inventory can validate a task id before saving it as `referen
 - Case sensitivity follows the CMMS database collation, so do not rely on it; compare with the returned `taskId`.
 - Only the exact path above accepts this key. Every other CMMS route still needs a user JWT.
 - The key is a **separate** secret from the one CMMS uses to call Inventory. CMMS keeps it in env `INVENTORY_INBOUND_API_KEY`; generate a long random value (for example `openssl rand -hex 32`), hand it to the Inventory team privately, and never commit it. Rotation: change it on both sides.
-- Status: the endpoint is on `feature/spare-part-link` and is not live until that branch is deployed with the env var set.
+- Status: live on the CMMS dev server (`http://10.144.15.76:3000`) and merged to `main`.
+
+### Task statuses
+`Pending`, `In Progress`, `Pending Approval`, `Overdue` can still take parts. `Done` and `Cancelled` are closed. A task id never changes after the task is created; the only way it disappears is an admin deleting the task, after which the lookup answers `exists: false`.
+
+### Search (for a picker)
+`GET {CMMS base}/api/v1/pm-tasks/search?q=<text>&limit=<n>` with the same `X-API-Key`.
+
+- `q`: contains match on task id and title, spaces trimmed. Fewer than 2 or more than 100 characters → `200 { "tasks": [] }`.
+- `limit`: default 20, max 50 (larger values are capped).
+- Only open tasks (not `Done` or `Cancelled`), nearest due date first.
+- `machine` is the asset name (the asset id when the asset is unknown); `dueDate` is `YYYY-MM-DD`.
+- Missing, empty or wrong key → `401`.
+
+```json
+{ "tasks": [ { "taskId": "PM-THC-P1-01-1m-01", "title": "Thermal Chamber TC-1", "status": "Pending", "machine": "TC-1", "dueDate": "2026-12-10" } ] }
+```
