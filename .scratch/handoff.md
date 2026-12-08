@@ -1,58 +1,39 @@
-# Handoff — Backend support for the frontend request doc (#1–#7)
+# Handoff — Session 2026-12-08: spare part link (Inventory), step–part photo rule, PM task lookup, cycle-alerts merged
 
 ## Branch
-`feature/backend-frontend-request` — pushed to origin, not merged into `main`. The frontend base was restored from `origin/feature/pm-checklist-audit-diff` (`88dde7b`).
+`feature/spare-part-link` — merged to `main` (fast-forward) and pushed on 2026-12-08. Nothing is deployed yet (see In-flight).
 
-## What was done
-Implemented topics #1–#7 of `backend_fixes_needed_combined 2 1.html` (repo root, untracked) and rewired the frontend.
+## What was done this session
+- **Phase 1 — pick Inventory parts:** `partsRequired` holds free text and/or linked parts `{ partId, partNumber, description, quantity }`. Backend `inventory.service.ts` (read-only client), `parts.controller.ts` (`GET /parts/search`, `/parts/stock`), `parts.util.ts`. Frontend `core/services/parts.util.ts`, picker in `pm-create`, live stock in `pm-record`. If Inventory is down the API answers `200 { available: false }` and free text still works.
+- **Phase 2 — parts used per task:** `GET /parts/usage?taskId=` reads Inventory `GET /transactions?reference_number=<taskId>`; `computePartUsage` = issue − return, computed live, never stored. PM Record shows Used / planned / Returned. Technicians are told to enter the task id (with a Copy button) as the Inventory reference. CMMS never deducts or writes to Inventory.
+- **Step–part photo rule:** a checklist step can link to the plan's linked parts (`partIds`); a linked step always requires a photo and its camera toggle is locked (stored `requiresPhoto` is kept, so unlinking restores it). Backend `step-parts.util.ts`: `assertStepParts` (400 on ids not in the plan, all create/update/schedule paths), `assertStepPhotos` (400 at `Pending Approval` if a part step has no photo; judged by stored OR submitted `partIds`), `stripUnknownStepParts` (series cascade). Frontend: `stepRequiresPhoto` etc. in `parts.util.ts`; chips and lock in `pm-create`, edit-checklist dialog in `layout.component`, enforcement in `pm-record`, tags in `pm-approvals` / `pm-machines`. Removing a part from the plan clears its links and warns. Templates store no links.
+- **PM task lookup for Inventory:** `GET /api/v1/pm-tasks/lookup/:id` → `{ exists, taskId?, title? }` (`pm-task-lookup.controller.ts`), guarded by `auth/inbound-api-key.guard.ts` (`X-API-Key` vs env `INVENTORY_INBOUND_API_KEY`, constant-time; unset → always 401).
+- **Merged `feature/cycle-alerts`** (the team's branch). Conflicts were only in `app.module.ts` and `api.service.ts`.
+- Docs: `docs/inventory_api_for_cmms.md` (Inventory replies + section 7 lookup), `.scratch/spare-part-link/spec.md`, `.github/instructions/backend.instructions.md`.
 
-Backend:
-- Schedule horizon + idempotent `topUpSchedules` (no more +1yr nightly overgeneration); `frequency.util.ts`.
-- Atomic task ids `PM-{assetId}-{periodCode}-{seq}`.
-- PM-type claim table: one PM per asset+frequency, 409 body with a `conflict` object; removing a PM type releases its claim.
-- Engineers can `POST /products`.
-- `PATCH /assets/:id` deactivate/reactivate cascade; cancelled tasks are terminal.
-- Checklist diff in `AuditLog.changes`; a schedule update cascades to non-finished tasks.
-- Master Plan: `GET/POST /pm-masterplan/changes`, `/approve`, `/:id/reject`, `/:id/withdraw`, `GET /pm-masterplan/versions`; draft PM types under `/assets/:id/draft-pm-types`. Technicians get 403. Send (`addToPlan:true`) builds its PM types from the server-side drafts.
-- Docs in `.github/instructions/backend.instructions.md`.
+## In-flight / next steps
+1. **Deploy to dev** (not done). Order: (a) apply `backend/prisma/manual-sql/create-cycle-counter-tables.sql` to DB `KETL_Tester` (each script in its own transaction; never `prisma migrate` / `db push`); (b) generate a long random value and set `INVENTORY_INBOUND_API_KEY` in `backend/.env`, also confirm `INVENTORY_BASE_URL` and `INVENTORY_API_KEY` are set; (c) `docker compose up -d --build backend` from `backend/`; (d) test `curl -H "X-API-Key: <key>" http://10.144.15.76:3000/api/v1/pm-tasks/lookup/<real task id>` → 200, wrong key → 401. The frontend has no host on this machine: `cd frontend && npm start` (port 4300) or `npm run build` and host `dist/`.
+2. **Try the UI in a browser** — nothing from this session has been exercised in one: link a step to a part in Create PM, remove the part and read the warning, submit as a technician without a photo, edit an existing series' checklist, PM Record part names and Used/Returned.
+3. **Message the Inventory team** about the lookup (draft given in chat; points to `docs/inventory_api_for_cmms.md` section 7). Send the key only through a private channel, after step 1 works.
+4. Optional: `/code-review` against `main` was declined by the user as unnecessary.
 
-Frontend:
-- `MasterPlanService` now calls the API (write-through, then re-sync). `load()` runs after `pmStore.loadData()` in `app.config.ts` and `login.component.ts`, and on entering Approvals.
-- Removed: the dev mock seed/toggle, local reconcile logic (`pm-masterplan-mock.ts`, `pm-masterplan-reconcile.util.*`), `localAuditLogs`, and the old 1721-line `pm.service.master-plan.spec.ts` (logic now lives in the backend tests).
-- New: `api-error.util.ts`, `master-plan.service.spec.ts` (API wiring), `master-plan-api.fake.ts` (backend fake for component specs).
-- Create PM now ignores a second submit while the first is running. `'1 week(s)'` counts as Weekly.
+## Known issues / deferred work
+- Cycle Alerts review flags, not fixed: `mail.service.ts` uses `rejectUnauthorized:false`; the manual SQL above must be applied before the merged backend runs.
+- Frontend suite has 109 failing tests, identical on `origin/main` (`api.service.spec`, `auth.service.spec`, `pm.service.spec`, `pm-assign.component.spec`, "Checklist" block of `pm-create.component.spec`): they call the live backend at `10.144.15.76:3000` and get 401. Not fixed on purpose (logging in would create data in the shared dev DB); they need rewriting against a fake API like `master-plan-api.fake.ts`. Run only targeted specs and compare with that baseline.
+- A PUT that removes a part from `partsRequired` without sending a checklist is validated against the stored checklist and 400s if a step still links that part, so the frontend must send both.
+- Series updates reach in-flight tasks' checklists but `partsRequired` reaches only Pending tasks; `stripUnknownStepParts` covers the gap.
+- Inventory `transaction_date` has no offset (Asia/Bangkok); usage does not depend on it. A mistyped reference still means no usage shown until the lookup validation exists on the Inventory side.
+- Undecided: whether technicians with a `pm.create.submit` delegation may search parts (currently admin/manager/engineer only), and whether free text should stay allowed while Inventory is up (currently yes).
+- Carried over, still true: Master Plan submit/merge is a read-modify-write without locking; a paused deactivated asset's PM-type claim remains; `Rolling Due Dates on Approval` e2e fails by 1 day on some dates (`calculateDatesFromAnchor()` in `cmms.service.ts`); `isLocalOnly` on `Asset` is orphaned. Don't run e2e specs casually (shared dev DB). Test accounts `ADM001` / `ENG-TST-1` / `TECH-TST-1` (see `backend/test/*.e2e-spec.ts`).
 
-## Verification
-- Backend: `npx tsc --noEmit` clean; `npx jest src` 12 suites passing.
-- Frontend: `npx tsc --noEmit -p tsconfig.app.json` and `-p tsconfig.spec.json` clean. `npm test`: pm-approvals, pm-machines, master-plan.service and others pass.
-- Still failing, pre-existing and unrelated (109 tests): `api.service.spec`, `auth.service.spec`, `pm.service.spec`, `pm-assign.component.spec` and the "Checklist" block of `pm-create.component.spec`. They were written for the old in-memory mock API, call the live backend at `10.144.15.76:3000` and get 401. Deliberately not fixed: logging in would make them create/delete tasks in the shared dev DB; they need rewriting against a fake API (like `master-plan-api.fake.ts`).
+## Anti-patterns to avoid
+- The `edit` tool replaces exactly `old_str`: if `old_str` ends with a line that `new_str` omits, that line is deleted. Re-include every original line, then run `tsc` and `git diff`.
+- `tsc` does not check Angular templates; run `npx ng build --configuration development` after template edits.
+- Use a separate controller for key-authenticated routes: `PmTasksController` has a class-level `JwtAuthGuard`.
+- Never reuse `INVENTORY_API_KEY` (CMMS → Inventory) for inbound calls; the inbound key is its own secret.
+- Do not store usage or stock in CMMS tables; it is always read live (a stored copy could double count).
 
-## Deployed (dev)
-- Applied to dev DB `KETL_Tester` (each script in its own transaction; never use `prisma migrate` / `db push`): `add-machine-lifecycle-fields`, `create-pm-id-sequences-table`, `add-audit-changes-column`, `create-masterplan-tables`, `create-pm-types-table`.
-- `cmms-backend` rebuilt with `docker compose up -d --build backend` (from `backend/`); all new routes mount under `/api/v1`; unauthenticated calls return 401.
-- Applied `trim-pm-task-overgeneration.sql` on the user's approval: deleted exactly 24,804 far-future Pending rows (tasks 26,563 → 1,759; latest Pending due now 2027-11-13). The deleted rows are backed up as JSON in the Copilot session `files/trimmed-pm-tasks-backup.json` (not in the repo).
-- `create-pm-types-table.sql` backfill report: legacy duplicate monthly schedules for `SRV-P2-01` (3) and `THC-P1-01` (6); only the earliest got a claim. **Resolved:** the 7 non-claim Monthly schedules were set `is_active=0` and their 84 untouched Pending tasks were Cancelled (reason `Duplicate schedule`). In Progress / Overdue / Done tasks were kept as history. Backup: session `files/dedup-backup.json`. The schedule that holds the PM-type claim stays active.
-- Fixed a Master Plan version label collision: labels were derived from the row count, so after a version was deleted the next approve silently returned no `revision`. `nextVersionLabel()` now skips taken labels. Verified live.
-- `cmms_pm_tasks.id` is NVARCHAR(1000), so the long task ids fit.
-
-## Next steps
-0. Browser check done (admin, `npm start` on 4300 against the dev backend): login → dashboard, Manage Machines (real data, Active / In plan chips, no mock toggle), Master Plan Approvals (empty state, no dev seed button), Master Plan and Create PM routes load; no console/page errors. The only 401s are the pre-login data load on the login page. No CMMS frontend is hosted on this machine (nginx only proxies the backend), so "deploying" the frontend means running `cd frontend && npm start` or building with `npm run build` and hosting `dist/` where the team serves it. Not exercised in the browser: add machine / Send / approve clicks, technician and engineer views.
-1. ~~Smoke-test Master Plan end to end~~ Done against the dev backend, twice (18/18 and 21/21; test data removed afterwards). Covered: engineer create asset → draft PM type → Send card → admin approve → tasks generated with new ids and bounded horizon → duplicate PM 409 → deactivate card → approve → open tasks Cancelled; technician 403 on changes; engineer cannot approve/reject (403); merge of two edits into one card; duplicate pending add 409; withdraw (twice → 404/409); reject needs a reason, double reject 409; approve applies edits and adds Quarterly tasks next to Monthly; no-op edit dropped; unknown id reports a per-id error. Test accounts: `ADM001`/`ENG-TST-1`/`TECH-TST-1` (see `backend/test/*.e2e-spec.ts`).
-2. ~~DB team: resolve the duplicate schedules~~ Done (see Deployed).
-3. Open a PR / merge into `main` when the team agrees. The branch is pushed; `main` was deliberately not touched. `/code-review` against `main` was skipped at the user's request.
-4. Dev data created by the user while trying the app (left untouched): machine `CGT-001` (in plan, approved card `MPC-1794543400963-615`, 12 tasks) and Master Plan version `B`.
-
-## Known issues / deferred
-- `PUT /pm-tasks/schedule/:seriesId` now rejects technicians unless they hold a `pm.create.submit` or `pm.assign.submit` delegation on the product (fixed, redeployed, verified live: technician 403, admin 200).
-- Submit/merge of a Master Plan card is a read-modify-write (no locking).
-- A paused deactivated asset's PM-type claim remains.
-- Frontend `PmStore.loadData()` now keeps Done history already loaded (fixed, `pm-store.service.spec.ts`).
-- `isLocalOnly` on `Asset` and its handling in `pm-plan.util.ts` (`mergeLoadedAssets`) are now orphaned; left in place.
-- `api.service.spec.ts` (~l.107/141) asserts the old task id format `PM-FAC-\d{4}`; the new format is `PM-{assetId}-{periodCode}-{seq}`. The spec is a live-backend test, so it was not touched.
-- Pre-existing: `Rolling Due Dates on Approval` e2e fails by 1 day on some dates (`calculateDatesFromAnchor()` in `cmms.service.ts`).
-
-## Anti-patterns
-- Plain `npx tsc --noEmit` in `frontend/` checks nothing; use `-p tsconfig.app.json` / `-p tsconfig.spec.json`.
-- Under `isolatedModules` + `emitDecoratorMetadata`, interface-typed decorated controller params must be typed `any`.
-- Component specs run the real `MasterPlanService` against `master-plan-api.fake.ts`; the service methods are async, so `await` them in specs and let `settle()` flush timers.
-- Don't run e2e specs casually: they hit the shared dev DB.
+## TypeScript / build status
+`cd backend && npx tsc --noEmit` — 0 errors; `npx jest` — 17 suites, 190 tests passing.
+`cd frontend && npx tsc --noEmit -p tsconfig.app.json` and `-p tsconfig.spec.json` — 0 errors (plain `npx tsc --noEmit` checks nothing).
+`npx ng build --configuration development` — builds clean. Targeted specs (`parts.util`, `pm-record`, `pm-create`): 45 pass, 12 fail from the pre-existing 401 problem above; all new specs pass.
