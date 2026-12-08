@@ -1,8 +1,9 @@
 import {
   IsString, IsNotEmpty, IsNumber, IsPositive, IsDateString,
-  IsArray, IsOptional, IsIn, ValidateNested, IsBoolean,
+  IsArray, IsOptional, IsIn, ValidateNested, IsBoolean, ValidateBy,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { isPartsRequired, PartsRequiredItem } from '../parts.util';
 
 class ChecklistItemDto {
   @IsString()
@@ -61,9 +62,14 @@ export class CreatePmTaskDto {
   checklist?: ChecklistItemDto[];
 
   @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  partsRequired?: string[];
+  @ValidateBy({
+    name: 'isPartsRequired',
+    validator: {
+      validate: isPartsRequired,
+      defaultMessage: () => 'partsRequired must be a list of text or linked parts { partId, partNumber, description, quantity > 0 }',
+    },
+  })
+  partsRequired?: PartsRequiredItem[];
 
   @IsOptional()
   @IsArray()

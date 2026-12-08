@@ -16,6 +16,8 @@ import { SchedulerService } from './scheduler.service';
 import { PmMasterplanController } from './pm-masterplan.controller';
 import { DraftPmTypesController } from './draft-pm-types.controller';
 import { MasterplanService } from './masterplan.service';
+import { PartsController } from './parts.controller';
+import { InventoryService } from './inventory.service';
 
 @Module({
   imports: [PrismaModule, AuthModule, ScheduleModule.forRoot()],
@@ -30,7 +32,8 @@ import { MasterplanService } from './masterplan.service';
     AuditLogsController,
     PmMasterplanController,
     DraftPmTypesController,
+    PartsController,
   ],
-  providers: [AppService, CmmsService, SchedulerService, MasterplanService],
+  providers: [AppService, CmmsService, SchedulerService, MasterplanService, InventoryService],
 })
 export class AppModule {}

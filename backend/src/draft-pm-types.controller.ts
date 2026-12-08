@@ -19,6 +19,7 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { CurrentUser } from './auth/current-user.decorator';
 import { normalizeFrequency } from './frequency.util';
 import { NewPmTypeDetail } from './masterplan.util';
+import { assertPartsRequired } from './parts.util';
 
 // PM types defined on a machine that is not in the Master Plan yet. They create no schedule or
 // task until the machine is approved into the plan (see MasterplanService).
@@ -100,9 +101,7 @@ export class DraftPmTypesController {
     if (body.estimatedHours !== undefined && (typeof body.estimatedHours !== 'number' || body.estimatedHours < 0)) {
       throw new BadRequestException('estimatedHours must be a non-negative number');
     }
-    if (body.partsRequired !== undefined && !Array.isArray(body.partsRequired)) {
-      throw new BadRequestException('partsRequired must be a list');
-    }
+    assertPartsRequired(body.partsRequired);
     if (body.checklist !== undefined && !Array.isArray(body.checklist)) {
       throw new BadRequestException('checklist must be a list');
     }

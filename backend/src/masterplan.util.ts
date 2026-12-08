@@ -1,10 +1,11 @@
 import { normalizeFrequency } from './frequency.util';
+import type { PartsRequiredItem } from './parts.util';
 
 export interface NewPmTypeDetail {
   title: string;
   description?: string;
   estimatedHours?: number;
-  partsRequired?: string[];
+  partsRequired?: PartsRequiredItem[];
   checklist?: { text: string; requiresPhoto?: boolean; requiresValue?: boolean }[];
   startDate?: string | Date;
   isRecurring?: boolean;

@@ -30,6 +30,13 @@ applyTo: "backend/**"
 - Master Plan workflow lives in `masterplan.service.ts` (`/pm-masterplan/*`) and `draft-pm-types.controller.ts` (`/assets/:id/draft-pm-types`). One open card per machine (filtered unique index); approve runs one transaction per machine and creates PMs via `CmmsService.createScheduleInTx` / `createStandalonePmInTx`. A machine with an open Send is read-only (`PATCH /assets/:id` and draft edits return 409).
 - Use `CmmsService.logAction()` for all significant data mutations (create/update/delete/approve/reject).
 
+## Spare parts (Inventory link)
+
+- `partsRequired` holds free-text strings (legacy) and/or linked parts `{ partId, partNumber, description, quantity }`; see `parts.util.ts`. Stock and locations are never stored.
+- `InventoryService` is a read-only client for the Inventory system (`X-API-Key`). Env: `INVENTORY_BASE_URL` (e.g. `http://host/api`), `INVENTORY_API_KEY`, optional `INVENTORY_TIMEOUT_MS` (default 5000). Keep the key in `backend/.env` only.
+- If Inventory is unreachable or not configured, `PartsController` answers `200 { available: false, parts: [] }` instead of failing; callers keep working without it.
+- `GET /parts/search?q=&limit=` — admin/manager/engineer only. `GET /parts/stock?ids=1,2` — any authenticated role (max 100 ids).
+
 ## Auth
 
 - Refresh tokens are stored **in-memory** (`Map` in `auth.service.ts`). They reset on server restart — this is a known limitation.

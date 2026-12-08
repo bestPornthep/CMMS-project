@@ -6,6 +6,7 @@ import { CurrentUser } from './auth/current-user.decorator';
 import { CreatePmTaskDto } from './dto/create-pm-task.dto';
 import { diffChecklist } from './checklist-diff.util';
 import { normalizeFrequency } from './frequency.util';
+import { assertPartsRequired } from './parts.util';
 
 // Done tasks are history; Cancelled tasks must stay cancelled — series edits never touch either.
 const FINISHED_STATUSES = ['Done', 'Cancelled'];
@@ -158,6 +159,7 @@ export class PmTasksController {
 
   @Put(':id')
   async update(@Param('id') id: string, @Body() body: any, @CurrentUser() user: any) {
+    assertPartsRequired(body.partsRequired);
     const existing = await this.prisma.pmTask.findUnique({
       where: { id },
     });
@@ -447,6 +449,7 @@ export class PmTasksController {
 
   @Post('schedule')
   async createSchedule(@Body() body: any, @CurrentUser() user: any) {
+    assertPartsRequired(body.partsRequired);
     const hasPermission =
       user.baseRole === 'admin' ||
       user.baseRole === 'manager' ||
@@ -497,6 +500,7 @@ export class PmTasksController {
 
   @Put('schedule/:seriesId')
   async updateSchedule(@Param('seriesId') seriesId: string, @Body() body: any, @CurrentUser() user: any) {
+    assertPartsRequired(body.partsRequired);
     const schedule = await this.prisma.pmSchedule.findUnique({ where: { id: seriesId } });
 
     if (schedule) {
