@@ -55,6 +55,7 @@ export class UsersController {
         roleLabel: u.roleLabel,
         department: u.department,
         isActive: u.isActive,
+        email: u.email ?? '',
         ownedProducts: u.ownedProducts.map((op) => op.productId),
         delegatedProducts: userDelegations,
         permissions: typeof u.permissions === 'string' ? JSON.parse(u.permissions) : u.permissions,
@@ -90,6 +91,7 @@ export class UsersController {
       roleLabel: u.roleLabel,
       department: u.department,
       isActive: u.isActive,
+      email: u.email ?? '',
       ownedProducts: u.ownedProducts.map((op) => op.productId),
       delegatedProducts: delegations.map((d) => ({
         id: d.id,
@@ -100,6 +102,13 @@ export class UsersController {
       })),
       permissions: typeof u.permissions === 'string' ? JSON.parse(u.permissions) : u.permissions,
     };
+  }
+
+  private cleanEmail(raw: unknown): string | null {
+    const email = String(raw ?? '').trim();
+    if (!email) return null;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('Invalid email address');
+    return email;
   }
 
   @Post()
@@ -128,6 +137,7 @@ export class UsersController {
         baseRole: body.baseRole,
         roleLabel: body.roleLabel,
         department: body.department,
+        email: this.cleanEmail(body.email),
         permissions: JSON.stringify(body.permissions || []),
       },
     });
@@ -164,6 +174,7 @@ export class UsersController {
     if (body.department !== undefined) data.department = body.department;
     if (body.permissions !== undefined) data.permissions = JSON.stringify(body.permissions);
     if (body.isActive !== undefined) data.isActive = body.isActive;
+    if (body.email !== undefined) data.email = this.cleanEmail(body.email);
 
     if (body.password !== undefined && body.password !== '') {
       data.passwordHash = await bcrypt.hash(body.password, 10);

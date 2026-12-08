@@ -156,12 +156,71 @@ export interface User {
   delegatedProducts: DelegatedProduct[];
   permissions: string[];
   isActive?: boolean; // defaults to true when absent (pre-existing users, backend not yet sending this field)
+  email?: string; // optional; used for cycle-alert emails
 }
 
 export interface Product {
   id: string;
   name: string;
   createdAt?: string;
+}
+
+export interface CycleCounter {
+  id: number;
+  assetId: string;
+  partName: string;
+  unit: string;
+  limitCycles: number;
+  alertPercent: number;
+  currentCount: number;
+  ownerId: string;
+  logKeyword: string | null;
+  logCyclesPerMatch: number;
+  warnedAt: string | null;
+  limitReachedAt: string | null;
+  isActive: boolean;
+  updatedAt: string;
+  percent: number;
+  cyclesLast7Days: number;
+  estimatedDaysLeft: number | null; // null = no recent usage to estimate from
+}
+
+export interface CycleCounterInput {
+  assetId?: string;
+  partName: string;
+  unit?: string;
+  limitCycles: number;
+  alertPercent: number;
+  ownerId?: string;
+  logKeyword?: string;
+  logCyclesPerMatch?: number;
+}
+
+export interface CycleEventRow {
+  id: number;
+  delta: number;
+  source: 'api' | 'log' | 'manual';
+  note: string | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface CycleResetRow {
+  id: number;
+  countAtReset: number;
+  resetBy: string;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface AppNotification {
+  id: number;
+  type: string;
+  title: string;
+  message: string;
+  link: string | null;
+  isRead: boolean;
+  createdAt: string;
 }
 
 export interface NewUserPayload {
@@ -174,6 +233,7 @@ export interface NewUserPayload {
   password: string;
   ownedProducts: string[];
   permissions: string[];
+  email?: string;
 }
 
 export interface AuditLog {

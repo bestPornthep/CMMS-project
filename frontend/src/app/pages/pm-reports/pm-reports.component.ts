@@ -5,7 +5,6 @@ import { PmStore } from '../../core/services/pm-store.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PMTask } from '../../core/models/pm.model';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
-import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-pm-reports',
@@ -19,11 +18,7 @@ export class PmReportsComponent implements OnInit {
   private pmStore = inject(PmStore);
   private authService = inject(AuthService);
 
-  // Dev-only: lets us preview the PDF export with synthetic data without writing to the real DB.
-  // Never populated in production builds (gated by `isDevBuild` / environment.production below).
-  isDevBuild = !environment.production;
-  mockTasks = signal<PMTask[]>([]);
-  tasks = computed(() => [...this.pmStore.pmTasks(), ...this.mockTasks()]);
+  tasks = computed(() => this.pmStore.pmTasks());
   assets = this.pmStore.assets;
 
   // Filters
@@ -167,104 +162,6 @@ export class PmReportsComponent implements OnInit {
     return tech?.name || employeeId;
   }
 
-  // Dev-only trial data: synthetic "Done" tasks for every PM frequency, attached to one real
-  // asset (pulled from the DB-backed asset list) so the export modal's product/asset/type
-  // pickers behave exactly as they would with real data — only the task history is fabricated.
-  // Purely client-side (this.mockTasks signal) — never sent to the API, never touches the DB,
-  // cleared on page refresh or by clicking the toggle button again.
-  loadMockPreviewData() {
-    if (this.mockTasks().length > 0) {
-      this.mockTasks.set([]);
-      return;
-    }
-    const assetId = this.availableAssets()[0] ?? this.pmStore.assets()[0]?.id;
-    if (!assetId) return;
-    const assetInfo = this.pmStore.assets().find(a => a.id === assetId);
-    const productId = assetInfo?.location ?? 'MOCK-PRODUCT';
-    const department = assetInfo?.department ?? 'Mechanic';
-    const year = 2026;
-    const today = new Date(year, 8, 18); // "now" per this session
-    let seq = 0;
-
-    const makeTask = (frequency: string, date: Date, title: string): PMTask => {
-      seq++;
-      return {
-        id: `MOCK-${frequency.replace(/\s+/g, '')}-${seq}`,
-        title,
-        description: `[MOCK PREVIEW] ${title}`,
-        frequency,
-        assetId,
-        nextDueDate: date,
-        estimatedHours: 1,
-        status: 'Done',
-        productId,
-        department,
-        checklist: [
-          { text: `${frequency} check: lubrication`, done: true },
-          { text: `${frequency} check: alignment`, done: true },
-          { text: `${frequency} check: safety guard`, done: true },
-        ],
-        completedBy: 'MOCK-PREVIEW',
-        completedAt: date,
-      };
-    };
-
-    const generated: PMTask[] = [];
-
-    // Monthly: one per finished month, Jan..Sep
-    for (let m = 0; m <= today.getMonth(); m++) {
-      generated.push(makeTask('Monthly', new Date(year, m, 15), `Monthly PM — ${this.MONTH_NAMES[m]}`));
-    }
-    // Quarterly: one per finished quarter
-    for (const m of [0, 3, 6]) {
-      generated.push(makeTask('Quarterly', new Date(year, m, 20), `Quarterly PM — Q${m / 3 + 1}`));
-    }
-    // Yearly: one for the year
-    generated.push(makeTask('Yearly', new Date(year, 5, 1), 'Yearly PM'));
-    // Weekly: every 7 days from Jan 1 up to today — exercises the multi-column WW layout
-    for (let d = new Date(year, 0, 1); d <= today; d.setDate(d.getDate() + 7)) {
-      generated.push(makeTask('Weekly', new Date(d), `Weekly PM — WW${this.getWorkWeek(d)}`));
-    }
-    // Daily: every day of every finished month so far — exercises the half-month day-column pages
-    for (let m = 0; m <= today.getMonth(); m++) {
-      const lastDay = m === today.getMonth() ? today.getDate() : new Date(year, m + 1, 0).getDate();
-      for (let day = 1; day <= lastDay; day++) {
-        const d = new Date(year, m, day);
-        generated.push(makeTask('Daily', d, `Daily PM — ${d.toDateString()}`));
-      }
-    }
-    // Short custom intervals — one PM Type per interval (plus bare "Hourly") so you can flip
-    // between them in the export modal's PM Type dropdown and see the adaptive N-day chunking
-    // (tasksPerDay = round(24/interval) → daysPerChunk) actually change as the interval changes.
-    // 6 days of data per interval is enough to fill at least one full chunk window.
-    const hourIntervals = [1, 2, 3, 4, 6, 8, 12];
-    for (const intervalHours of hourIntervals) {
-      const freq = `${intervalHours} Hour(s)`;
-      const tasksPerDay = Math.max(1, Math.round(24 / intervalHours));
-      const hours = Array.from({ length: tasksPerDay }, (_, i) => Math.floor(i * 24 / tasksPerDay));
-      for (let offset = 0; offset < 6; offset++) {
-        const day = new Date(today);
-        day.setDate(day.getDate() - offset);
-        for (const hour of hours) {
-          const d = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, 0);
-          generated.push(makeTask(freq, d, `${freq} PM — ${d.toDateString()} ${hour}:00`));
-        }
-      }
-    }
-    // Bare "Hourly" (no explicit number) — exercises the isHourly-without-hourMatch fallback path
-    for (let offset = 0; offset < 6; offset++) {
-      const day = new Date(today);
-      day.setDate(day.getDate() - offset);
-      for (let hour = 0; hour < 24; hour++) {
-        const d = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, 0);
-        generated.push(makeTask('Hourly', d, `Hourly PM — ${d.toDateString()} ${hour}:00`));
-      }
-    }
-
-
-    this.mockTasks.set(generated);
-  }
-
   printReport() {
     window.print();
   }
@@ -374,6 +271,14 @@ export class PmReportsComponent implements OnInit {
   //   still exceeds 15 columns (very frequent intervals like hourly), it's split further into
   //   consecutive same-day pages so the next page continues that day instead of skipping ahead.
   // - Everything else (Monthly, Quarterly, Yearly, long Custom): 1 page/month, single column.
+  // Check-sheet form number per PM type (lowercase frequency); other types print it blank.
+  private readonly FORM_NUMBERS: Record<string, string> = {
+    monthly: 'FM-MF-02',
+    weekly: 'FM-MF-01',
+    daily: 'FM-MF-06',
+    yearly: 'FM-MF-79',
+  };
+
   exportFormData = computed(() => {
     const year = this.exportYear();
     const assetsToExport = this.exportSelectedAssets();
@@ -391,7 +296,9 @@ export class PmReportsComponent implements OnInit {
     // MAX_COLUMNS_PER_PAGE is the widest column count that reliably fits the printed page — any
     // window that still ends up wider than this (e.g. a single very-frequent day) gets sliced
     // further below so overflow continues on the SAME day instead of jumping to the next one.
-    const MAX_COLUMNS_PER_PAGE = 15;
+    const MAX_COLUMNS_PER_PAGE = isDaily ? 16 : 15;
+    // Daily columns are narrower so a 16-day window (1-15, 16-end) still fits the printed page.
+    const colWidth = isDaily ? 46 : 52;
     let daysPerChunk = 0;
     let columnFor: ((date: Date, idx: number) => { key: number; label: string }) | null = null;
     if (isDaily) {
@@ -418,6 +325,9 @@ export class PmReportsComponent implements OnInit {
       year: number;
       frequency: string;
       monthLabel: string;
+      periodCaption: string;
+      formNumber: string;
+      colWidth: number;
       columnAxisLabel: string;
       showWwRow: boolean;
       columns: { key: number; label: string; ww: string; date: string }[];
@@ -465,6 +375,9 @@ export class PmReportsComponent implements OnInit {
         year,
         frequency: type,
         monthLabel: pageLabel,
+        periodCaption: daysPerChunk > 0 ? 'Period' : 'Month',
+        formNumber: this.FORM_NUMBERS[normalizedType] ?? '',
+        colWidth,
         columnAxisLabel: isWeekly ? 'Week' : isDaily ? 'Day' : isHourly ? 'Time' : 'Month',
         // Weekly's column header already shows the bare WW number — a separate WW row would just
         // repeat it. Daily/Hourly/Monthly all keep it since it adds real info there (WW can differ
@@ -489,7 +402,9 @@ export class PmReportsComponent implements OnInit {
         if (daysPerChunk > 0 && columnFor) {
           const lastDay = new Date(year, month + 1, 0).getDate();
           for (let start = 1; start <= lastDay; start += daysPerChunk) {
-            const end = Math.min(lastDay, start + daysPerChunk - 1);
+            if (isDaily && start > daysPerChunk + 1) break;
+            // Daily: the second window runs to month end (16-28/29/30/31) instead of orphaning day 31.
+            const end = isDaily && start > 1 ? lastDay : Math.min(lastDay, start + daysPerChunk - 1);
             const windowTasks = monthTasks.filter(t => {
               const day = new Date(t.completedAt!).getDate();
               return day >= start && day <= end;

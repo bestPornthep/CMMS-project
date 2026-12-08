@@ -74,6 +74,11 @@ export const routes: Routes = [
         data: { permission: 'pm.audit.view', section: 'Administration', title: 'Audit Log' }
       },
       {
+        path: 'cycle-alerts',
+        loadComponent: () => import('./pages/cycle-alerts/cycle-alerts.component').then(m => m.CycleAlertsComponent),
+        data: { permission: 'pm.reports.view', section: 'PM Work', title: 'Cycle Alerts' }
+      },
+      {
         path: 'profile-config',
         loadComponent: () => import('./pages/profile-config/profile-config.component').then(m => m.ProfileConfigComponent),
         data: { permission: 'pm.users.manage', section: 'Administration', title: 'Profile Config' }

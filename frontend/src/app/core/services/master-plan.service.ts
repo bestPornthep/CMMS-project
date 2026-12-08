@@ -142,6 +142,7 @@ export class MasterPlanService {
   ): Promise<'applied' | 'submitted' | 'unchanged'> {
     const current = this.store.assets().find(a => a.id === assetId);
     if (!current) throw new Error('Machine not found.');
+    this.assertCanModify(assetId);
     this.assertNotWaiting(assetId);
 
     const diff: { name?: string; department?: string; location?: string; workCenter?: string } = {};
@@ -166,6 +167,7 @@ export class MasterPlanService {
   async setMachineActive(assetId: string, active: boolean, note?: string): Promise<'applied' | 'submitted' | 'unchanged'> {
     const current = this.store.assets().find(a => a.id === assetId);
     if (!current) throw new Error('Machine not found.');
+    this.assertCanModify(assetId);
     this.assertNotWaiting(assetId);
 
     if (!this.isInMasterPlan(assetId)) {
@@ -280,6 +282,7 @@ export class MasterPlanService {
   async removePmType(assetId: string, frequency: string): Promise<'applied' | 'submitted' | 'unchanged'> {
     const machine = this.store.assets().find(a => a.id === assetId);
     if (!machine) throw new Error('Machine not found.');
+    this.assertCanModify(assetId);
     this.assertNotWaiting(assetId);
     if (!isAssetInMasterPlan(machine)) {
       await this.removeDraftPmType(assetId, frequency);
@@ -298,6 +301,7 @@ export class MasterPlanService {
   // ── Send to Master Plan: Not in plan → waiting for approval → In plan ────────
 
   private static readonly WAITING_LOCK = 'This machine is waiting for approval. Withdraw the request to change it.';
+  static readonly NOT_OWNER = 'You can only change machines of customers you own.';
 
   isSendRequest(c: PendingMasterPlanChange): boolean {
     return c.proposedState.addToPlan === true;
@@ -307,6 +311,21 @@ export class MasterPlanService {
   isWaitingForApproval(assetId: string): boolean {
     const machine = this.store.assets().find(a => a.id === assetId);
     return !!machine && !isAssetInMasterPlan(machine) && !!this.openRequestFor(assetId);
+  }
+
+  // Admin/manager manage any machine; an engineer only machines whose customer they own ('*' = all).
+  canModifyMachine(assetId: string): boolean {
+    const user = this.authService.currentUser();
+    const machine = this.store.assets().find(a => a.id === assetId);
+    if (!user || !machine) return false;
+    if (user.baseRole === 'admin' || user.baseRole === 'manager') return true;
+    if (user.baseRole !== 'engineer') return false;
+    const owned = user.ownedProducts ?? [];
+    return owned.includes('*') || owned.includes(machine.location);
+  }
+
+  private assertCanModify(assetId: string): void {
+    if (!this.canModifyMachine(assetId)) throw new Error(MasterPlanService.NOT_OWNER);
   }
 
   // The machine is locked while it waits, so what the approver reviews cannot change underneath them.

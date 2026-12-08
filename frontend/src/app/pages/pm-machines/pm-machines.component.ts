@@ -150,6 +150,8 @@ export class PmMachinesComponent {
   statusFilter = signal<StatusFilter>('all');
   planFilter = signal<PlanFilter>('all');
 
+  ownerFilter = signal<'all' | 'mine'>('all');
+
   setStatusFilter(f: StatusFilter) {
     this.statusFilter.set(f);
   }
@@ -179,7 +181,9 @@ export class PmMachinesComponent {
     const q = this.searchQuery().trim().toLowerCase();
     const status = this.statusFilter();
     const plan = this.planFilter();
+    const mineOnly = this.ownerFilter() === 'mine';
     return this.visibleMachines()
+      .filter(a => !mineOnly || this.masterPlan.canModifyMachine(a.id))
       .filter(a => {
         if (status === 'active') return a.isActive !== false;
         if (status === 'inactive') return a.isActive === false;
@@ -228,6 +232,16 @@ export class PmMachinesComponent {
   // A machine waiting for approval is locked: the service refuses changes and the page disables them.
   isLocked(assetId: string): boolean {
     return this.masterPlan.isWaitingForApproval(assetId);
+  }
+
+  // Row actions are disabled for waiting machines and for machines of customers the user does not own.
+  actionDisabled(assetId: string): boolean {
+    return this.isLocked(assetId) || !this.masterPlan.canModifyMachine(assetId);
+  }
+
+  actionHint(assetId: string): string {
+    if (!this.masterPlan.canModifyMachine(assetId)) return MasterPlanService.NOT_OWNER;
+    return this.isLocked(assetId) ? this.lockMessage : '';
   }
 
   resolveName(employeeId: string): string {

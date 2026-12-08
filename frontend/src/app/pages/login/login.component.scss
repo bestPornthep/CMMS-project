@@ -200,6 +200,13 @@ form {
   transform: scale(0.98);
 }
 
+.btn:disabled {
+  background: color-mix(in srgb, var(--red) 40%, white);
+  border-color: color-mix(in srgb, var(--red) 40%, white);
+  cursor: progress;
+  transform: none;
+}
+
 @media (max-width: 1023px) {
   .login-page { min-height: 100dvh; }
   .form-input { height: 44px; font-size: 16px; }

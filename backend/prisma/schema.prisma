@@ -2939,6 +2939,7 @@ model User {
   department   String
   permissions  String   @default("[]") @db.NVarChar(Max)
   isActive     Boolean  @default(true) @map("is_active")
+  email        String?  @db.NVarChar(200)
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
@@ -3129,4 +3130,69 @@ model AuditLog {
   timestamp    DateTime @default(now())
   changes      String?  @db.NVarChar(Max) // JSON string[] — human-readable diff lines
   @@map("cmms_audit_logs")
+}
+
+model CycleCounter {
+  id                Int       @id @default(autoincrement())
+  assetId           String    @map("asset_id") @db.VarChar(30)
+  partName          String    @map("part_name") @db.NVarChar(200)
+  unit              String    @default("cycles") @db.NVarChar(30)
+  limitCycles       Int       @map("limit_cycles")
+  alertPercent      Int       @default(90) @map("alert_percent")
+  currentCount      Int       @default(0) @map("current_count")
+  ownerId           String    @map("owner_id") @db.VarChar(20)
+  apiKeyHash        String    @map("api_key_hash") @db.VarChar(64)
+  logKeyword        String?   @map("log_keyword") @db.NVarChar(200)
+  logCyclesPerMatch Int       @default(1) @map("log_cycles_per_match")
+  warnedAt          DateTime? @map("warned_at")
+  limitReachedAt    DateTime? @map("limit_reached_at")
+  isActive          Boolean   @default(true) @map("is_active")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  events CycleEvent[]
+  resets CycleReset[]
+  @@index([assetId])
+  @@map("cmms_cycle_counters")
+}
+
+model CycleEvent {
+  id         Int      @id @default(autoincrement())
+  counterId  Int      @map("counter_id")
+  delta      Int
+  source     String   @db.VarChar(10) // 'api', 'log', 'manual'
+  externalId String?  @map("external_id") @db.VarChar(100)
+  note       String?  @db.NVarChar(300)
+  createdBy  String?  @map("created_by") @db.VarChar(20)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  counter CycleCounter @relation(fields: [counterId], references: [id], onDelete: Cascade)
+  @@index([counterId, createdAt])
+  @@map("cmms_cycle_events")
+}
+
+model CycleReset {
+  id           Int      @id @default(autoincrement())
+  counterId    Int      @map("counter_id")
+  countAtReset Int      @map("count_at_reset")
+  resetBy      String   @map("reset_by") @db.VarChar(20)
+  note         String?  @db.NVarChar(300)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  counter CycleCounter @relation(fields: [counterId], references: [id], onDelete: Cascade)
+  @@map("cmms_cycle_resets")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    String   @map("user_id") @db.VarChar(20)
+  type      String   @db.VarChar(30)
+  title     String   @db.NVarChar(200)
+  message   String   @db.NVarChar(500)
+  link      String?  @db.VarChar(100)
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, isRead])
+  @@map("cmms_notifications")
 }

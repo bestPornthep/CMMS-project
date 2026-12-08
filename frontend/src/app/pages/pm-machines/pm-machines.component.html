@@ -2,7 +2,6 @@
   <div class="page-header" data-enter>
     <div>
       <h1 class="page-title">{{ 'Manage Machines' | tr }}</h1>
-      <p class="page-sub">{{ 'Add new machines and manage existing ones' | tr }}</p>
     </div>
   </div>
 
@@ -76,6 +75,10 @@
           <button [class.active]="statusFilter() === 'active'" (click)="setStatusFilter('active')">{{ 'Active' | tr }}</button>
           <button [class.active]="statusFilter() === 'inactive'" (click)="setStatusFilter('inactive')">{{ 'Inactive' | tr }}</button>
         </div>
+        <div class="status-filter" role="group" [attr.aria-label]="'Ownership' | tr">
+          <button [class.active]="ownerFilter() === 'all'" (click)="ownerFilter.set('all')">{{ 'All machines' | tr }}</button>
+          <button [class.active]="ownerFilter() === 'mine'" (click)="ownerFilter.set('mine')">{{ 'My machines' | tr }}</button>
+        </div>
         <div class="status-filter" role="group" [attr.aria-label]="'Master Plan status' | tr">
           <button [class.active]="planFilter() === 'all'" (click)="setPlanFilter('all')">{{ 'Any plan status' | tr }}</button>
           <button [class.active]="planFilter() === 'in'" (click)="setPlanFilter('in')">{{ 'In plan' | tr }}</button>
@@ -120,14 +123,14 @@
               </td>
               <td class="row-actions">
                 <div class="row-actions-inner">
-                  <button class="btn btn-ghost" [disabled]="isLocked(a.id)" [attr.title]="isLocked(a.id) ? (lockMessage | tr) : null"
+                  <button class="btn btn-ghost" [disabled]="actionDisabled(a.id)" [attr.title]="(actionHint(a.id) | tr) || null"
                     (click)="startEdit(a, $event)">{{ 'Edit' | tr }}</button>
-                  <button class="btn btn-ghost" *ngIf="a.isActive !== false" [disabled]="isLocked(a.id)"
-                    [attr.title]="isLocked(a.id) ? (lockMessage | tr) : null" (click)="askRemovePm(a, $event)">{{ 'Remove PM Type' | tr }}</button>
-                  <button class="btn btn-ghost danger" *ngIf="a.isActive !== false" [disabled]="isLocked(a.id)"
-                    [attr.title]="isLocked(a.id) ? (lockMessage | tr) : null" (click)="askDeactivate(a, $event)">{{ 'Deactivate' | tr }}</button>
-                  <button class="btn btn-ghost" *ngIf="a.isActive === false" [disabled]="isLocked(a.id)"
-                    [attr.title]="isLocked(a.id) ? (lockMessage | tr) : null" (click)="askReactivate(a, $event)">{{ 'Reactivate' | tr }}</button>
+                  <button class="btn btn-ghost" *ngIf="a.isActive !== false" [disabled]="actionDisabled(a.id)"
+                    [attr.title]="(actionHint(a.id) | tr) || null" (click)="askRemovePm(a, $event)">{{ 'Remove PM Type' | tr }}</button>
+                  <button class="btn btn-ghost danger" *ngIf="a.isActive !== false" [disabled]="actionDisabled(a.id)"
+                    [attr.title]="(actionHint(a.id) | tr) || null" (click)="askDeactivate(a, $event)">{{ 'Deactivate' | tr }}</button>
+                  <button class="btn btn-ghost" *ngIf="a.isActive === false" [disabled]="actionDisabled(a.id)"
+                    [attr.title]="(actionHint(a.id) | tr) || null" (click)="askReactivate(a, $event)">{{ 'Reactivate' | tr }}</button>
                 </div>
               </td>
             </tr>

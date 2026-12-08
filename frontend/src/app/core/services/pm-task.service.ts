@@ -121,7 +121,7 @@ export class PmTaskService {
   // but any not-yet-completed task (Pending, In Progress, Overdue, Pending Approval) can
   // have its (and its not-Done series siblings') assignee swapped.
   canReassignTask(task: PMTask): boolean {
-    return task.status !== 'Done' && this.canManageTask(task);
+    return !!task.assignedTo && task.status !== 'Done' && this.canManageTask(task);
   }
 
   // Cancel is narrower than reassign: only Pending/In Progress are eligible. Done is immutable

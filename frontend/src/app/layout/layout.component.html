@@ -69,6 +69,11 @@
         <span>{{ 'Master Plan Approvals' | tr }}</span>
       </a>
 
+      <a class="pm-subitem" routerLink="/cycle-alerts" routerLinkActive="active" *ngIf="hasPermission('pm.reports.view')">
+        <span class="material-symbols-outlined">notifications_active</span>
+        <span>{{ 'Cycle Alerts' | tr }}</span>
+      </a>
+
       <div class="nav-divider"></div>
       
       <div class="nav-label">Administration</div>

@@ -31,6 +31,11 @@
     inset 0 1px 2px rgba(255, 255, 255, 0.8);
 }
 
+/* Icons follow the checkbox state directly so they always match the thumb position */
+.theme-icon-moon { opacity: 0; }
+input:checked ~ .glass-thumb .theme-icon-sun { opacity: 0; }
+input:checked ~ .glass-thumb .theme-icon-moon { opacity: 1; }
+
 /* Enhances the shiny glass edge on hover */
 .group:hover .glass-thumb {
   box-shadow: 

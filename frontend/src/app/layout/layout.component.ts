@@ -1,8 +1,9 @@
-import { Component, computed, inject, signal, HostListener } from '@angular/core';
+import { Component, computed, effect, inject, signal, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router, NavigationEnd, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
+import { ApiService } from '../core/services/api.service';
 import { PmStore } from '../core/services/pm-store.service';
 import { PmTaskService } from '../core/services/pm-task.service';
 import { PMTask } from '../core/models/pm.model';
@@ -22,6 +23,7 @@ import { filter, map, mergeMap } from 'rxjs/operators';
 })
 export class LayoutComponent {
   private authService = inject(AuthService);
+  private api = inject(ApiService);
   private pmStore = inject(PmStore);
   private pmTaskService = inject(PmTaskService);
   public translationService = inject(TranslationService);
@@ -137,14 +139,37 @@ export class LayoutComponent {
       })));
     }
 
-    return notifs.slice(0, 10);
+    return [...this.storedNotifications(), ...notifs].slice(0, 10);
   });
 
   hasUnreadNotifications = computed(() => {
     return this.notifications().some(n => !n.read);
   });
 
+  storedNotifications = signal<any[]>([]);
+
+  private async loadStoredNotifications() {
+    try {
+      const rows = await this.api.getNotifications();
+      this.storedNotifications.set(rows.filter(n => !n.isRead).map(n => ({
+        id: n.id, type: n.type, title: n.title, message: n.message, link: n.link, read: false, stored: true,
+      })));
+    } catch {
+      // The bell keeps working from task data if the notifications endpoint is unavailable.
+    }
+  }
+
   constructor() {
+    effect((onCleanup) => {
+      if (!this.user()) {
+        this.storedNotifications.set([]);
+        return;
+      }
+      void this.loadStoredNotifications();
+      const timer = setInterval(() => void this.loadStoredNotifications(), 60_000);
+      onCleanup(() => clearInterval(timer));
+    });
+
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd),
       map(() => this.activatedRoute),
@@ -269,6 +294,12 @@ export class LayoutComponent {
 
   readNotification(notif: any) {
     this.notificationsOpen = false;
+    if (notif.stored) {
+      this.storedNotifications.update(list => list.filter(n => n.id !== notif.id));
+      void this.api.markNotificationsRead().catch(() => undefined);
+      if (notif.link) this.router.navigate([notif.link]);
+      return;
+    }
     const user = this.user();
     if (user && (user.baseRole === 'engineer' || user.baseRole === 'manager' || user.baseRole === 'admin') && notif.type === 'overdue') {
       this.router.navigate(['/pm-calendar'], { queryParams: { task: notif.id } });

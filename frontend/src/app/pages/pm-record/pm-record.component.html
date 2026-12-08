@@ -2,7 +2,6 @@
   <div class="page-header" data-enter>
     <div>
       <h1 class="page-title">{{ 'Record PM' | tr }}</h1>
-      <p class="page-sub">{{ isApprover ? ('Review and approve submitted preventive maintenance records' | tr) : ('Execute and record completion of assigned preventive maintenance' | tr) }}</p>
     </div>
     <div class="header-actions">
       <span class="badge badge-neutral">{{ activeTab === 'action' ? availableTasks().length : historyTasks().length }}

@@ -96,7 +96,7 @@ export class ProfileConfigComponent {
   // Form fields
   formEmployeeId = '';
   formName = '';
-  formInitials = '';
+  formEmail = '';  formInitials = '';
   formDepartment = 'Facility';
   formBaseRole: Role = 'technician';
   formRoleLabel = ROLE_LABELS['technician'];
@@ -148,6 +148,7 @@ export class ProfileConfigComponent {
     this.editingId.set(null);
     this.formEmployeeId = '';
     this.formName = '';
+    this.formEmail = '';
     this.formInitials = '';
     this.formDepartment = 'Facility';
     this.formBaseRole = 'technician';
@@ -163,6 +164,7 @@ export class ProfileConfigComponent {
     this.editingId.set(u.employeeId);
     this.formEmployeeId = u.employeeId;
     this.formName = u.name;
+    this.formEmail = u.email ?? '';
     this.formInitials = u.initials;
     this.formDepartment = u.department;
     this.formBaseRole = u.baseRole;
@@ -266,6 +268,7 @@ export class ProfileConfigComponent {
         const id = this.editingId()!;
         await this.api.updateUser(id, {
           name: this.formName.trim(),
+          email: this.formEmail.trim(),
           initials: this.formInitials.trim() || this.autoInitials(this.formName),
           department: this.formDepartment,
           baseRole: this.formBaseRole,
@@ -280,6 +283,7 @@ export class ProfileConfigComponent {
         const payload: NewUserPayload = {
           employeeId: this.formEmployeeId.trim().toUpperCase(),
           name: this.formName.trim(),
+          email: this.formEmail.trim(),
           initials: this.formInitials.trim() || this.autoInitials(this.formName),
           department: this.formDepartment,
           baseRole: this.formBaseRole,
