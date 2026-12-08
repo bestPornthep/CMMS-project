@@ -22,6 +22,7 @@ import { DraftPmTypesController } from './draft-pm-types.controller';
 import { MasterplanService } from './masterplan.service';
 import { PartsController } from './parts.controller';
 import { InventoryService } from './inventory.service';
+import { PmTaskLookupController } from './pm-task-lookup.controller';
 
 @Module({
   imports: [PrismaModule, AuthModule, ScheduleModule.forRoot()],
@@ -39,6 +40,7 @@ import { InventoryService } from './inventory.service';
     PmMasterplanController,
     DraftPmTypesController,
     PartsController,
+    PmTaskLookupController,
   ],
   providers: [AppService, CmmsService, SchedulerService, MasterplanService, InventoryService, CycleCountersService, MailService],
 })

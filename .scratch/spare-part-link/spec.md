@@ -49,7 +49,7 @@ Let engineers pick real spare parts from the Inventory system (`C:\workspace\EN_
 - CMMS only displays used vs planned (display only, no warning or blocking). Usage is computed live from Inventory on every read and never stored, so no `transaction_id` bookkeeping is needed; `computePartUsage` still skips a repeated `transaction_id`.
 - Inventory `transaction_type` values are lowercase `issue`, `return`, `receive`, `return_out`, `adjustment` (compare case-insensitively). Only `issue` (+) and `return` (−) count; there is no "Adjust" type.
 - Net used per part = sum(issue) − sum(return). Parts issued for a task but not in its plan are listed separately.
-- Parked: a read-only CMMS lookup (e.g. `GET /pm-tasks/lookup/:id` → `{ exists, title }`, new inbound `X-API-Key` guard) so Inventory can validate task ids. Not requested by Inventory yet; build it after Phase 2.
+- Built: a read-only CMMS lookup `GET /api/v1/pm-tasks/lookup/:id` → `{ exists, taskId?, title? }` behind a separate inbound `X-API-Key` guard (`InboundApiKeyGuard`, env `INVENTORY_INBOUND_API_KEY`, constant-time compare; no key configured → always 401). Unknown id is `200 { exists: false }`. See `docs/inventory_api_for_cmms.md` section 7.
 - Not decided yet: UI for the confirmation step, what to do when issued quantity differs from the plan, reference format validation.
 
 ## Step–part photo rule

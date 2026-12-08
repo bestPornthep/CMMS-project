@@ -128,3 +128,21 @@ There is no "Adjust" type. Compare case-insensitively (a few old rows are capita
 - Matching ignores case and surrounding spaces; new references are stored trimmed.
 - The Scanner field "Work Order / PM Task ID (Optional)" is now saved as `reference_number`, and the issue forms show the hint "For a CMMS PM task, enter the exact task ID".
 - Not done: a `PM-` prefix check (the field also holds free-text references such as PO numbers) and a dedicated PM-task field validated against CMMS. The latter needs a read-only CMMS lookup (for example `GET /api/pm-tasks/{id}` → exists / title); it is on the Inventory backlog.
+
+## 7. CMMS → Inventory: PM task lookup (built on the CMMS side)
+Read-only check so Inventory can validate a task id before saving it as `reference_number`.
+
+`GET {CMMS base}/api/v1/pm-tasks/lookup/{taskId}` with header `X-API-Key: <inbound key>`.
+
+| Case | Response |
+|---|---|
+| Task exists | `200 { "exists": true, "taskId": "PM-THC-P1-01-1m-01", "title": "Monthly check" }` |
+| Unknown id (typo) | `200 { "exists": false }` |
+| Blank or longer than 100 characters | `200 { "exists": false }` |
+| Missing, empty or wrong key, or key not configured in CMMS | `401` |
+
+- Surrounding spaces in `{taskId}` are trimmed. Use the returned `taskId` as the canonical spelling.
+- Case sensitivity follows the CMMS database collation, so do not rely on it; compare with the returned `taskId`.
+- Only the exact path above accepts this key. Every other CMMS route still needs a user JWT.
+- The key is a **separate** secret from the one CMMS uses to call Inventory. CMMS keeps it in env `INVENTORY_INBOUND_API_KEY`; generate a long random value (for example `openssl rand -hex 32`), hand it to the Inventory team privately, and never commit it. Rotation: change it on both sides.
+- Status: the endpoint is on `feature/spare-part-link` and is not live until that branch is deployed with the env var set.
