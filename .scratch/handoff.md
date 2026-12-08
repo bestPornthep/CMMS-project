@@ -1,7 +1,7 @@
 # Handoff — Session 2026-12-08: spare part link (Inventory), step–part photo rule, PM task lookup, cycle-alerts merged
 
 ## Branch
-`feature/spare-part-link` — merged to `main` (fast-forward) and pushed on 2026-12-08. Nothing is deployed yet (see In-flight).
+`feature/spare-part-link` — merged to `main` (fast-forward) and pushed on 2026-12-08. **Deployed to dev the same day** (backend only, see below).
 
 ## What was done this session
 - **Phase 1 — pick Inventory parts:** `partsRequired` holds free text and/or linked parts `{ partId, partNumber, description, quantity }`. Backend `inventory.service.ts` (read-only client), `parts.controller.ts` (`GET /parts/search`, `/parts/stock`), `parts.util.ts`. Frontend `core/services/parts.util.ts`, picker in `pm-create`, live stock in `pm-record`. If Inventory is down the API answers `200 { available: false }` and free text still works.
@@ -12,13 +12,13 @@
 - Docs: `docs/inventory_api_for_cmms.md` (Inventory replies + section 7 lookup), `.scratch/spare-part-link/spec.md`, `.github/instructions/backend.instructions.md`.
 
 ## In-flight / next steps
-1. **Deploy to dev** (not done). Order: (a) apply `backend/prisma/manual-sql/create-cycle-counter-tables.sql` to DB `KETL_Tester` (each script in its own transaction; never `prisma migrate` / `db push`); (b) generate a long random value and set `INVENTORY_INBOUND_API_KEY` in `backend/.env`, also confirm `INVENTORY_BASE_URL` and `INVENTORY_API_KEY` are set; (c) `docker compose up -d --build backend` from `backend/`; (d) test `curl -H "X-API-Key: <key>" http://10.144.15.76:3000/api/v1/pm-tasks/lookup/<real task id>` → 200, wrong key → 401. The frontend has no host on this machine: `cd frontend && npm start` (port 4300) or `npm run build` and host `dist/`.
+1. **Dev deploy: done on 2026-12-08** (this machine hosts `cmms-backend` on port 3000 and Inventory). Applied `create-cycle-counter-tables.sql` to `KETL_Tester` (verified: 4 tables + `cmms_users.email`); generated `INVENTORY_INBOUND_API_KEY` into `backend/.env` (gitignored; read it there when handing it to Inventory, it was never printed or committed); rebuilt with `docker compose up -d --build backend`. Verified live: lookup with no/wrong key → 401, valid key + real task `PM-THC-P1-01-1m-01` → `200 {exists:true, taskId, title}`, typo id → `200 {exists:false}`; JWT routes (`/pm-tasks/:id`, `/cycle-counters`, `/parts/stock`) still 401 without a token; the container reaches Inventory (`/parts/stock` 200, `/transactions?reference_number=` 200 `[]`). **The frontend is not deployed** (no host on this machine): `cd frontend && npm start` (port 4300) or `npm run build` and host `dist/`. Production is not touched.
 2. **Try the UI in a browser** — nothing from this session has been exercised in one: link a step to a part in Create PM, remove the part and read the warning, submit as a technician without a photo, edit an existing series' checklist, PM Record part names and Used/Returned.
-3. **Message the Inventory team** about the lookup (draft given in chat; points to `docs/inventory_api_for_cmms.md` section 7). Send the key only through a private channel, after step 1 works.
+3. **Message the Inventory team** about the lookup (draft given in chat; points to `docs/inventory_api_for_cmms.md` section 7). The endpoint is live on dev, so the message can go now; send the key only through a private channel. Note the lookup base is `http://10.144.15.76:3000` (CMMS backend); confirm with the user whether Inventory should call that address.
 4. Optional: `/code-review` against `main` was declined by the user as unnecessary.
 
 ## Known issues / deferred work
-- Cycle Alerts review flags, not fixed: `mail.service.ts` uses `rejectUnauthorized:false`; the manual SQL above must be applied before the merged backend runs.
+- Cycle Alerts review flags, not fixed: `mail.service.ts` uses `rejectUnauthorized:false`. (The manual SQL has been applied to dev; it must still be applied to any other database before the merged backend runs there.)
 - Frontend suite has 109 failing tests, identical on `origin/main` (`api.service.spec`, `auth.service.spec`, `pm.service.spec`, `pm-assign.component.spec`, "Checklist" block of `pm-create.component.spec`): they call the live backend at `10.144.15.76:3000` and get 401. Not fixed on purpose (logging in would create data in the shared dev DB); they need rewriting against a fake API like `master-plan-api.fake.ts`. Run only targeted specs and compare with that baseline.
 - A PUT that removes a part from `partsRequired` without sending a checklist is validated against the stored checklist and 400s if a step still links that part, so the frontend must send both.
 - Series updates reach in-flight tasks' checklists but `partsRequired` reaches only Pending tasks; `stripUnknownStepParts` covers the gap.
