@@ -15,8 +15,8 @@ export class CycleCountersController {
 
   @UseGuards(JwtAuthGuard)
   @Get()
-  list(@Query('assetId') assetId?: string) {
-    return this.svc.list(assetId);
+  list(@CurrentUser() user: any, @Query('assetId') assetId?: string) {
+    return this.svc.list(user, assetId);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -39,8 +39,8 @@ export class CycleCountersController {
 
   @UseGuards(JwtAuthGuard)
   @Get(':id/history')
-  history(@Param('id', ParseIntPipe) id: number) {
-    return this.svc.history(id);
+  history(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any) {
+    return this.svc.history(user, id);
   }
 
   @UseGuards(JwtAuthGuard)

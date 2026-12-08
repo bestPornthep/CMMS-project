@@ -36,6 +36,24 @@ function build(counterOverrides: any = {}) {
 }
 
 describe('CycleCountersService', () => {
+  it('lists only machines of own department and owned customers for an engineer, all for a manager', async () => {
+    const { svc, prisma } = build();
+    prisma.cycleCounter.findMany = jest.fn().mockResolvedValue([]);
+    prisma.asset.findMany = jest.fn().mockResolvedValue([{ id: 'M1' }]);
+    await svc.list({ baseRole: 'engineer', department: 'Test', ownedProducts: ['P1'] });
+    expect(prisma.asset.findMany.mock.calls[0][0].where).toEqual({ department: 'Test', location: { in: ['P1'] } });
+    expect(prisma.cycleCounter.findMany.mock.calls[0][0].where).toEqual({ assetId: { in: ['M1'] } });
+    await svc.list({ baseRole: 'manager' });
+    expect(prisma.cycleCounter.findMany.mock.calls[1][0].where).toEqual({});
+  });
+
+  it('blocks an engineer from another department on manage actions', async () => {
+    const { svc, prisma } = build();
+    prisma.asset.findUnique = jest.fn().mockResolvedValue({ id: 'M1', location: 'P1', department: 'Facility' });
+    await expect(svc.history({ baseRole: 'engineer', department: 'Test', ownedProducts: ['P1'] }, 1))
+      .rejects.toBeInstanceOf(ForbiddenException);
+  });
+
   it('rejects a wrong API key', async () => {
     const { svc } = build();
     await expect(svc.ingest(1, 'nope', { cycles: 1 })).rejects.toBeInstanceOf(UnauthorizedException);
