@@ -52,6 +52,13 @@ Let engineers pick real spare parts from the Inventory system (`C:\workspace\EN_
 - Parked: a read-only CMMS lookup (e.g. `GET /pm-tasks/lookup/:id` → `{ exists, title }`, new inbound `X-API-Key` guard) so Inventory can validate task ids. Not requested by Inventory yet; build it after Phase 2.
 - Not decided yet: UI for the confirmation step, what to do when issued quantity differs from the plan, reference format validation.
 
+## Step–part photo rule
+- A checklist step may link to Inventory-linked parts of the plan (`partIds`). Free text cannot be linked.
+- A linked step always requires a photo and its camera toggle is locked; the stored `requiresPhoto` is not overwritten, so unlinking restores it.
+- Backend: `partIds` must be in the plan's linked parts (400 otherwise); at technician submit (`Pending Approval`) a part step without a photo is a 400. A step counts as a part step if the submitted or the stored step has `partIds`, so dropping `partIds` does not bypass the rule. The manual flag stays frontend-only.
+- Removing a part from the plan clears its links (frontend warns which steps); the series cascade strips stale links on in-flight tasks.
+- Templates store no links.
+
 ## Out of scope (phase 1)
 Stock deduction / `partsUsed` integration, editing parts of an existing PM, Master Plan diff/audit of part changes, asset ↔ machine mapping, SAP stock, link to Inventory, migrating legacy free-text.
 

@@ -6,6 +6,7 @@ import { PmRecordComponent } from './pm-record.component';
 import { PmStore } from '../../core/services/pm-store.service';
 import { PmTaskService } from '../../core/services/pm-task.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ToastService } from '../../core/services/toast.service';
 import { ApiService } from '../../core/services/api.service';
 import { InventoryResult, PartStock, PartUsage, PMTask } from '../../core/models/pm.model';
 
@@ -147,5 +148,49 @@ describe('PmRecordComponent — parts used in Inventory', () => {
 
     expect(component.partUsageState()).toBe('idle');
     expect(component.usageOf(BEARING)).toBeUndefined();
+  });
+});
+
+describe('PmRecordComponent — photo for steps that use a spare part', () => {
+  function setupTechnician() {
+    const pmTaskService = { updateTask: vi.fn() };
+    const toast = { warning: vi.fn(), success: vi.fn(), error: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { getPartsStock: vi.fn(async () => ({ available: true, parts: [] })), getPartUsage: vi.fn(async () => ({ available: true, parts: [] })) } },
+        { provide: PmStore, useValue: { pmTasks: signal([]), viewedTaskGlobal: signal(null), loadHistoricalTasks: async () => undefined } },
+        { provide: PmTaskService, useValue: pmTaskService },
+        { provide: AuthService, useValue: { currentUser: () => ({ employeeId: 'E1', baseRole: 'technician' }) } },
+        { provide: ToastService, useValue: toast },
+      ]
+    });
+    const component = TestBed.createComponent(PmRecordComponent).componentInstance;
+    return { component, pmTaskService, toast };
+  }
+
+  it('blocks submit when a step with a linked part has no photo, even if its own flag is off', () => {
+    const { component, pmTaskService, toast } = setupTechnician();
+    component.selectTask(task({
+      partsRequired: [BEARING],
+      checklist: [{ text: 'Replace bearing', done: true, requiresPhoto: false, partIds: [7] }],
+    }));
+
+    component.submitRecord();
+
+    expect(toast.warning).toHaveBeenCalledWith('Please upload photographic evidence for all required checklist items.');
+    expect(pmTaskService.updateTask).not.toHaveBeenCalled();
+  });
+
+  it('submits once the linked step has a photo', () => {
+    const { component, pmTaskService } = setupTechnician();
+    component.selectTask(task({
+      partsRequired: [BEARING],
+      checklist: [{ text: 'Replace bearing', done: true, requiresPhoto: false, partIds: [7], photoUrl: 'data:image/jpeg;base64,x' }],
+    }));
+
+    component.submitRecord();
+
+    expect(pmTaskService.updateTask).toHaveBeenCalledTimes(1);
   });
 });

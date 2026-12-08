@@ -188,11 +188,12 @@
                   </div>
                   <span class="checkbox-label" [class.done]="item.done">
                     {{ item.text }}
-                    <span *ngIf="item.requiresPhoto" style="color:var(--color-error-mid); font-weight:bold; margin-left:4px;"
+                    <span *ngIf="stepRequiresPhoto(item)" style="color:var(--color-error-mid); font-weight:bold; margin-left:4px;"
                       title="Requires Photo Evidence">*</span>
+                    <span class="part-hint" *ngIf="stepParts(item)" style="display:block; font-size:12px; font-weight:500; color:var(--color-text-muted);">{{ 'Spare parts' | tr }}: {{ stepParts(item) }}</span>
                   </span>
                 </div>
-                <div *ngIf="item.requiresPhoto" class="photo-actions" style="display:flex; align-items:center; gap:8px;"
+                <div *ngIf="stepRequiresPhoto(item)" class="photo-actions" style="display:flex; align-items:center; gap:8px;"
                   (click)="$event.stopPropagation()">
                   <button *ngIf="!item.photoUrl" class="btn btn-ghost photo-btn" (click)="startPhotoCapture(i, $event)"
                     style="padding:4px 8px; font-size:11px; height:28px; border: 1px solid var(--color-border-strong);" [disabled]="isApprover">

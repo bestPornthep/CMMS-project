@@ -178,7 +178,7 @@
                 <td class="pm-checklist-index to">{{ i + 1 }}.</td>
                 <td class="to">
                   {{ item.text }}
-                  <span class="pm-req-tag" *ngIf="item.requiresPhoto"><span class="material-symbols-outlined">photo_camera</span>{{ 'Photo required' | tr }}</span>
+                  <span class="pm-req-tag" *ngIf="stepRequiresPhoto(item)"><span class="material-symbols-outlined">photo_camera</span>{{ 'Photo required' | tr }}</span>
                   <span class="pm-req-tag" *ngIf="item.requiresValue"><span class="material-symbols-outlined">numbers</span>{{ 'Value required' | tr }}</span>
                 </td>
               </tr>
@@ -207,7 +207,7 @@
                 <td class="pm-checklist-index removed-value">{{ i + 1 }}.</td>
                 <td class="removed-value">
                   {{ item.text }}
-                  <span class="pm-req-tag" *ngIf="item.requiresPhoto"><span class="material-symbols-outlined">photo_camera</span>{{ 'Photo required' | tr }}</span>
+                  <span class="pm-req-tag" *ngIf="stepRequiresPhoto(item)"><span class="material-symbols-outlined">photo_camera</span>{{ 'Photo required' | tr }}</span>
                   <span class="pm-req-tag" *ngIf="item.requiresValue"><span class="material-symbols-outlined">numbers</span>{{ 'Value required' | tr }}</span>
                 </td>
               </tr>

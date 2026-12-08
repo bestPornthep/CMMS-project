@@ -8,8 +8,10 @@ import { MasterPlanService } from '../../core/services/master-plan.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ApiService } from '../../core/services/api.service';
+import { TranslationService } from '../../core/services/translation.service';
 import { LinkedPart, NewPmTypeDetail, PartSearchResult, PartsRequiredItem, PMTaskFrequency, Template } from '../../core/models/pm.model';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
+import { linkedPartsOf, pruneStepLinks, stepRequiresPhoto, toggleStepPart } from '../../core/services/parts.util';
 
 @Component({
   selector: 'app-pm-create',
@@ -27,6 +29,7 @@ export class PmCreateComponent {
   private route = inject(ActivatedRoute);
   private toast = inject(ToastService);
   private api = inject(ApiService);
+  private i18n = inject(TranslationService);
 
   // Form Model
   pmType: PMTaskFrequency = 'Monthly';
@@ -96,7 +99,7 @@ export class PmCreateComponent {
   }
 
   // Dynamic Lists
-  checklist = signal<{ text: string, requiresPhoto: boolean, requiresValue: boolean }[]>([
+  checklist = signal<{ text: string, requiresPhoto: boolean, requiresValue: boolean, partIds?: number[] }[]>([
     { text: 'Inspect bearing assembly', requiresPhoto: false, requiresValue: false },
     { text: 'Check lubrication levels', requiresPhoto: false, requiresValue: false },
     { text: 'Test pressure relief valve', requiresPhoto: false, requiresValue: false }
@@ -256,6 +259,7 @@ export class PmCreateComponent {
   }
 
   togglePhotoRequirement(index: number) {
+    if (this.checklist()[index]?.partIds?.length) return; // a step that uses a part always needs a photo
     this.checklist.update(list => {
       const newList = [...list];
       newList[index] = { ...newList[index], requiresPhoto: !newList[index].requiresPhoto };
@@ -349,6 +353,24 @@ export class PmCreateComponent {
 
   removePart(index: number) {
     this.parts.update(p => p.filter((_, i) => i !== index));
+    const { steps, cleared } = pruneStepLinks(this.checklist(), this.parts());
+    if (cleared.length > 0) {
+      this.checklist.set(steps);
+      this.toast.warning(`${this.i18n.translate('Part link removed from steps')}: ${cleared.join(', ')}`);
+    }
+  }
+
+  linkedParts = computed(() => linkedPartsOf(this.parts()));
+
+  toggleStepPart(index: number, partId: number) {
+    this.checklist.update(list => list.map((item, i) => (i === index ? toggleStepPart(item, partId) : item)));
+  }
+
+  stepRequiresPhoto = stepRequiresPhoto;
+
+  // Templates are shared and carry no part links.
+  private templateChecklist() {
+    return this.checklist().map(({ text, requiresPhoto, requiresValue }) => ({ text, requiresPhoto, requiresValue }));
   }
 
   asLinkedPart(p: PartsRequiredItem): LinkedPart | null {
@@ -388,7 +410,7 @@ export class PmCreateComponent {
     try {
       await this.templateService.updateTemplate({
         ...tpl,
-        checklist: [...this.checklist()]
+        checklist: this.templateChecklist()
       });
       this.toast.success('Template updated successfully!');
     } catch (err) {
@@ -402,7 +424,7 @@ export class PmCreateComponent {
     this.templateService.saveTemplate({
       name: this.newTemplateName,
       department: this.department || 'All',
-      checklist: [...this.checklist()]
+      checklist: this.templateChecklist()
     });
     this.showSaveTemplateModal = false;
     this.showManageTemplateModal = false;
@@ -488,7 +510,7 @@ export class PmCreateComponent {
         description: this.description,
         estimatedHours: this.estimatedHours,
         partsRequired: [...this.parts()],
-        checklist: this.checklist().map(item => ({ text: item.text, requiresPhoto: item.requiresPhoto, requiresValue: item.requiresValue })),
+        checklist: this.checklist().map(item => ({ text: item.text, requiresPhoto: item.requiresPhoto, requiresValue: item.requiresValue, ...(item.partIds?.length && { partIds: item.partIds }) })),
         startDate: nextDueDate,
         isRecurring: this.isRecurring
       };

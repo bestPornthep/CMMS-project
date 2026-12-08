@@ -556,6 +556,40 @@ describe('PmCreateComponent — draft PM types and machine link', () => {
     });
   });
 
+  describe('spare parts used in a checklist step', () => {
+    const linkFirstStep = async (user: User) => {
+      const rendered = await render({ user, url: '/create?machine=A' });
+      fillDetails(rendered.component);
+      rendered.component.parts.set([{ partId: 7, partNumber: 'BRG-6205', description: 'Bearing 6205', quantity: 1 }]);
+      rendered.component.toggleStepPart(0, 7);
+      return rendered;
+    };
+
+    it('locks the photo requirement on a step that uses a part and sends the link', async () => {
+      const { component, pm, settle } = await linkFirstStep(manager);
+
+      expect(component.stepRequiresPhoto(component.checklist()[0])).toBe(true);
+      const before = component.checklist()[0].requiresPhoto;
+      component.togglePhotoRequirement(0);
+      expect(component.checklist()[0].requiresPhoto).toBe(before);
+
+      await component.submitForm();
+      await settle();
+      const detail = pm.pendingMasterPlanChanges().find(c => c.assetId === 'A')!.proposedState.newPmTypeDetails!['Monthly'];
+      expect(detail.checklist![0].partIds).toEqual([7]);
+      expect(detail.checklist![1].partIds).toBeUndefined();
+    });
+
+    it('clears the links and warns when the part is removed from the plan', async () => {
+      const { component, toast } = await linkFirstStep(manager);
+
+      component.removePart(0);
+
+      expect(component.checklist()[0].partIds).toBeUndefined();
+      expect(messagesOf(toast, 'warning').join(' ')).toContain(component.checklist()[0].text);
+    });
+  });
+
   describe('duplicate PM types', () => {
     const draftMonthly = (pm: MasterPlanService) => pm.addDraftPmType('N', 'Monthly', { title: 'New Mill' });
 

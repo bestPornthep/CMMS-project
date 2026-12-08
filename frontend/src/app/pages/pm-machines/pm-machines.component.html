@@ -293,7 +293,7 @@
               <ol class="checklist-list" *ngIf="isChecklistOpen(t)">
                 <li *ngFor="let item of t.checklist">
                   {{ item.text }}
-                  <span class="pm-req-tag" *ngIf="item.requiresPhoto"><span class="material-symbols-outlined">photo_camera</span>{{ 'Photo required' | tr }}</span>
+                  <span class="pm-req-tag" *ngIf="stepRequiresPhoto(item)"><span class="material-symbols-outlined">photo_camera</span>{{ 'Photo required' | tr }}</span>
                   <span class="pm-req-tag" *ngIf="item.requiresValue"><span class="material-symbols-outlined">numbers</span>{{ 'Value required' | tr }}</span>
                 </li>
               </ol>

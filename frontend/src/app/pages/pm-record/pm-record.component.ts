@@ -7,7 +7,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LinkedPart, PartStock, PartUsage, PartsRequiredItem, PMTask } from '../../core/models/pm.model';
 import { ApiService } from '../../core/services/api.service';
-import { isLinkedPart } from '../../core/services/parts.util';
+import { isLinkedPart, stepPartNames, stepRequiresPhoto } from '../../core/services/parts.util';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
@@ -418,6 +418,12 @@ export class PmRecordComponent implements OnInit, OnDestroy {
     return this.partUsage().get(item.partId);
   }
 
+  readonly stepRequiresPhoto = stepRequiresPhoto;
+
+  stepParts(item: { partIds?: number[] }): string {
+    return stepPartNames(item, this.selectedTask?.partsRequired);
+  }
+
   asLinkedPart(item: PartsRequiredItem): LinkedPart | null {
     return isLinkedPart(item) ? item : null;
   }
@@ -605,7 +611,7 @@ export class PmRecordComponent implements OnInit, OnDestroy {
         this.toast.warning('Please complete all checklist items before submitting.');
         return;
       }
-      const missingPhotos = this.selectedTask.checklist?.some(item => item.requiresPhoto && !item.photoUrl);
+      const missingPhotos = this.selectedTask.checklist?.some(item => stepRequiresPhoto(item) && !item.photoUrl);
       if (missingPhotos) {
         this.toast.warning('Please upload photographic evidence for all required checklist items.');
         return;

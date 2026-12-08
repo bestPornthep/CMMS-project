@@ -6,7 +6,8 @@ import { AuthService } from '../core/services/auth.service';
 import { ApiService } from '../core/services/api.service';
 import { PmStore } from '../core/services/pm-store.service';
 import { PmTaskService } from '../core/services/pm-task.service';
-import { PMTask } from '../core/models/pm.model';
+import { LinkedPart, PMTask } from '../core/models/pm.model';
+import { linkedPartsOf, pruneStepLinks, stepRequiresPhoto, toggleStepPart } from '../core/services/parts.util';
 import { TranslationService } from '../core/services/translation.service';
 import { ToastService } from '../core/services/toast.service';
 import { ThemeService } from '../core/services/theme.service';
@@ -437,7 +438,9 @@ export class LayoutComponent {
   // --- Edit Checklist (recurring series only) — applies to future/not-Done occurrences,
   // leaves Done tasks and past PM reports untouched. ---
   editChecklistMode = signal<boolean>(false);
-  editChecklistItems = signal<{ text: string; requiresPhoto?: boolean; requiresValue?: boolean }[]>([]);
+  editChecklistItems = signal<{ text: string; requiresPhoto?: boolean; requiresValue?: boolean; partIds?: number[] }[]>([]);
+  editLinkableParts = signal<LinkedPart[]>([]);
+  readonly stepRequiresPhoto = stepRequiresPhoto;
   newChecklistItem = '';
 
   canEditSeriesChecklist(task: PMTask): boolean {
@@ -445,9 +448,17 @@ export class LayoutComponent {
   }
 
   startEditChecklist(task: PMTask) {
-    this.editChecklistItems.set((task.checklist || []).map(i => ({ text: i.text, requiresPhoto: i.requiresPhoto, requiresValue: i.requiresValue })));
+    const linkable = linkedPartsOf(task.partsRequired);
+    this.editLinkableParts.set(linkable);
+    // Keep only links to parts the task still lists, so a stale link cannot make the save fail.
+    const items = (task.checklist || []).map(i => ({ text: i.text, requiresPhoto: i.requiresPhoto, requiresValue: i.requiresValue, ...(i.partIds?.length ? { partIds: i.partIds } : {}) }));
+    this.editChecklistItems.set(pruneStepLinks(items, linkable).steps);
     this.newChecklistItem = '';
     this.editChecklistMode.set(true);
+  }
+
+  toggleEditChecklistPart(index: number, partId: number) {
+    this.editChecklistItems.update(list => list.map((item, i) => (i === index ? toggleStepPart(item, partId) : item)));
   }
 
   addEditChecklistItem() {
@@ -462,6 +473,7 @@ export class LayoutComponent {
   }
 
   toggleEditChecklistPhoto(index: number) {
+    if (this.editChecklistItems()[index]?.partIds?.length) return; // a step that uses a part always needs a photo
     this.editChecklistItems.update(list => {
       const newList = [...list];
       newList[index] = { ...newList[index], requiresPhoto: !newList[index].requiresPhoto };

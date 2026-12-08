@@ -243,7 +243,7 @@ export class MasterPlanService {
         partsRequired: detail.partsRequired ? [...detail.partsRequired] : undefined,
         checklist: detail.checklist
           ?.filter(item => item.text.trim())
-          .map(item => ({ text: item.text.trim(), requiresPhoto: item.requiresPhoto, requiresValue: item.requiresValue })),
+          .map(item => ({ text: item.text.trim(), requiresPhoto: item.requiresPhoto, requiresValue: item.requiresValue, ...(item.partIds?.length ? { partIds: item.partIds } : {}) })),
         startDate: detail.startDate ? new Date(detail.startDate) : undefined,
         isRecurring: detail.isRecurring
       });
@@ -448,8 +448,8 @@ export class MasterPlanService {
       if (t.assetId !== assetId || t.status === 'Cancelled') continue;
       byType.set(key(t.frequency), [...(byType.get(key(t.frequency)) ?? []), t]);
     }
-    const checklistOf = (items?: { text: string; requiresPhoto?: boolean; requiresValue?: boolean }[]) =>
-      (items ?? []).map(i => ({ text: i.text, requiresPhoto: i.requiresPhoto, requiresValue: i.requiresValue }));
+    const checklistOf = (items?: { text: string; requiresPhoto?: boolean; requiresValue?: boolean; partIds?: number[] }[]) =>
+      (items ?? []).map(i => ({ text: i.text, requiresPhoto: i.requiresPhoto, requiresValue: i.requiresValue, ...(i.partIds?.length ? { partIds: i.partIds } : {}) }));
     const byDue = (a: PMTask, b: PMTask) => new Date(a.nextDueDate).getTime() - new Date(b.nextDueDate).getTime();
 
     const types: PmTypeSummary[] = [];

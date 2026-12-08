@@ -81,7 +81,7 @@ export interface PMSchedule {
   department?: string;
   startDate?: Date; // exact due date of the first occurrence; later ones are startDate + N×frequency
   estimatedHours: number;
-  checklist?: { text: string; requiresPhoto?: boolean; requiresValue?: boolean }[];
+  checklist?: { text: string; requiresPhoto?: boolean; requiresValue?: boolean; partIds?: number[] }[];
   partsRequired?: PartsRequiredItem[];
   assignedTo?: string;
   createdBy?: string;
@@ -104,7 +104,7 @@ export interface PMTask {
 
   productId?: string;
   department?: string;
-  checklist?: { text: string; done: boolean; requiresPhoto?: boolean; photoUrl?: string; requiresValue?: boolean; value?: string }[];
+  checklist?: { text: string; done: boolean; requiresPhoto?: boolean; photoUrl?: string; requiresValue?: boolean; value?: string; partIds?: number[] }[];
   partsRequired?: PartsRequiredItem[];
 
   // Execution details
@@ -265,7 +265,7 @@ export interface PmTypeSummary {
   estimatedHours?: number;
   description?: string;
   parts: PartsRequiredItem[];
-  checklist: { text: string; requiresPhoto?: boolean; requiresValue?: boolean }[];
+  checklist: { text: string; requiresPhoto?: boolean; requiresValue?: boolean; partIds?: number[] }[];
 }
 
 // Net desired end-state for one machine's pending card — always the merged/reduced result of
@@ -287,7 +287,7 @@ export interface NewPmTypeDetail {
   description?: string;
   estimatedHours?: number;
   partsRequired?: PartsRequiredItem[];
-  checklist?: { text: string; requiresPhoto?: boolean; requiresValue?: boolean }[];
+  checklist?: { text: string; requiresPhoto?: boolean; requiresValue?: boolean; partIds?: number[] }[];
   startDate?: Date;     // first due date; approval creates the real PM from this
   isRecurring?: boolean; // false = one-off task, otherwise a recurring schedule
 }

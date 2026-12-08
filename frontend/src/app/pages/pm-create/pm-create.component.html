@@ -214,7 +214,8 @@
         </div>
         <div class="card-body">
           <div style="display:flex;flex-direction:column;gap:0;">
-            <div class="checklist-item" *ngFor="let item of checklist(); let i = index" style="display:flex; align-items:center; gap:4px;">
+            <ng-container *ngFor="let item of checklist(); let i = index">
+            <div class="checklist-item" style="display:flex; align-items:center; gap:4px;">
               <input type="text" name="item_{{i}}" [ngModel]="item.text" (ngModelChange)="updateChecklistItem(i, $event)" style="flex:1;"/>
               <button class="value-req-btn" (click)="toggleValueRequirement(i)"
                       [class.active]="item.requiresValue"
@@ -222,12 +223,18 @@
                 <span class="material-symbols-outlined" [style.font-variation-settings]="item.requiresValue ? '\'FILL\' 1' : '\'FILL\' 0'">edit_note</span>
               </button>
               <button class="photo-req-btn" (click)="togglePhotoRequirement(i)" 
-                      [class.active]="item.requiresPhoto"
-                      title="Require Photo Evidence">
-                <span class="material-symbols-outlined" [style.font-variation-settings]="item.requiresPhoto ? '\'FILL\' 1' : '\'FILL\' 0'">photo_camera</span>
+                      [class.active]="stepRequiresPhoto(item)" [disabled]="!!item.partIds?.length"
+                      [title]="(item.partIds?.length ? 'Photo is required because this step uses a spare part' : 'Require Photo Evidence') | tr">
+                <span class="material-symbols-outlined" [style.font-variation-settings]="stepRequiresPhoto(item) ? '\'FILL\' 1' : '\'FILL\' 0'">photo_camera</span>
               </button>
               <button class="remove-item-btn" (click)="removeChecklistItem(i)"><span class="material-symbols-outlined">close</span></button>
             </div>
+            <div class="step-parts" *ngIf="linkedParts().length > 0">
+              <span class="part-hint">{{ 'Spare parts used in this step' | tr }}:</span>
+              <button type="button" class="step-part-chip" *ngFor="let lp of linkedParts()"
+                      [class.active]="item.partIds?.includes(lp.partId)" (click)="toggleStepPart(i, lp.partId)">{{ lp.partNumber }}</button>
+            </div>
+            </ng-container>
           </div>
           <div class="empty-state" *ngIf="checklist().length === 0" style="padding:20px;">
             <span class="material-symbols-outlined">checklist</span>

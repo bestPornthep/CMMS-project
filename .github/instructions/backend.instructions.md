@@ -37,6 +37,7 @@ applyTo: "backend/**"
 - If Inventory is unreachable or not configured, `PartsController` answers `200 { available: false, parts: [] }` instead of failing; callers keep working without it.
 - `GET /parts/search?q=&limit=` — admin/manager/engineer only. `GET /parts/stock?ids=1,2` — any authenticated role (max 100 ids).
 - `GET /parts/usage?taskId=` — any authenticated role. Reads Inventory `GET /transactions?reference_number=<taskId>` and returns net usage per part (`issue` minus `return`, see `computePartUsage`). Computed live on every call and never stored, so reading twice cannot double count. CMMS never deducts stock or writes to Inventory.
+- Checklist steps may carry `partIds` (linked parts of the plan only). `step-parts.util.ts`: `assertStepParts` (400 on ids not in `partsRequired`) runs on every create/update path; `assertStepPhotos` rejects a `Pending Approval` submit where a part step has no `photoUrl`, judging by stored OR submitted `partIds`; `stripUnknownStepParts` cleans stale links when a series update reaches in-flight tasks.
 
 ## Auth
 

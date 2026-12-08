@@ -7,7 +7,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { PendingMasterPlanChange } from '../../core/models/pm.model';
-import { describeParts } from '../../core/services/parts.util';
+import { describeParts, stepRequiresPhoto } from '../../core/services/parts.util';
 
 @Component({
   selector: 'app-pm-approvals',
@@ -65,6 +65,7 @@ export class PmApprovalsComponent {
   // there's nothing to look up for addPmTypes, since a proposed new PM type has no definition
   // yet (see handoff: no PM-definition UI exists for proposals).
   readonly describeParts = describeParts;
+  readonly stepRequiresPhoto = stepRequiresPhoto;
 
   existingPmFor(assetId: string, frequency: string) {
     return this.pmStore.findExistingPmOfType(assetId, frequency);

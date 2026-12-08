@@ -172,7 +172,7 @@ export class PmTaskService {
   // Edits the checklist template for a recurring series. Backend cascades this to every
   // not-Done occurrence (mirrors reassign's cascade rule) — Done tasks and PM reports pulled
   // for already-completed work keep their original checklist untouched.
-  async updateSeriesChecklist(task: PMTask, checklist: { text: string; requiresPhoto?: boolean; requiresValue?: boolean }[]): Promise<void> {
+  async updateSeriesChecklist(task: PMTask, checklist: { text: string; requiresPhoto?: boolean; requiresValue?: boolean; partIds?: number[] }[]): Promise<void> {
     if (!this.canEditSeriesChecklist(task)) {
       throw new Error('You cannot manage or edit checklist for work owned by another Engineer or outside your responsibility.');
     }
