@@ -34,6 +34,9 @@ export class CycleCountersService {
     if (!owned.includes('*') && !owned.includes(asset.location)) {
       throw new ForbiddenException(`You do not own the customer of machine ${assetId}`);
     }
+    if ((asset.department ?? '').toLowerCase() !== (user.department ?? '').toLowerCase()) {
+      throw new ForbiddenException(`Machine ${assetId} belongs to another department`);
+    }
   }
 
   private async getCounter(id: number) {
@@ -89,9 +92,25 @@ export class CycleCountersService {
 
   // ── CRUD ──────────────────────────────────────────────────────────────────
 
-  async list(assetId?: string) {
+  /** Admins/managers see every counter; engineers only machines of their own department and owned customers. */
+  private seesAll(user: any) {
+    return user.baseRole === 'admin' || user.baseRole === 'manager';
+  }
+
+  async list(user: any, assetId?: string) {
+    const where: any = assetId ? { assetId } : {};
+    if (!this.seesAll(user)) {
+      if (user.baseRole !== 'engineer') return [];
+      const owned: string[] = user.ownedProducts ?? [];
+      const assets = await this.prisma.asset.findMany({
+        where: { department: user.department ?? '', ...(owned.includes('*') ? {} : { location: { in: owned } }) },
+        select: { id: true },
+      });
+      const ids = assets.map((a) => a.id);
+      where.assetId = assetId ? (ids.includes(assetId) ? assetId : { in: [] }) : { in: ids };
+    }
     const counters = await this.prisma.cycleCounter.findMany({
-      where: assetId ? { assetId } : {},
+      where,
       orderBy: [{ assetId: 'asc' }, { partName: 'asc' }],
     });
     const since = new Date(Date.now() - 7 * DAY_MS);
@@ -187,8 +206,8 @@ export class CycleCountersService {
     return { reset: true };
   }
 
-  async history(id: number) {
-    await this.getCounter(id);
+  async history(user: any, id: number) {
+    await this.getManaged(user, id);
     const [events, resets] = await Promise.all([
       this.prisma.cycleEvent.findMany({ where: { counterId: id }, orderBy: { createdAt: 'desc' }, take: 100 }),
       this.prisma.cycleReset.findMany({ where: { counterId: id }, orderBy: { createdAt: 'desc' }, take: 50 }),
